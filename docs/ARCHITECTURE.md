@@ -20,36 +20,33 @@ Keep it small. Each box below is one Python module until measurements justify mo
 | Capture buffer | `core/buffers.py` (Phase 2) | Preallocated NumPy ring; Phase 1 uses a simple bounded list of batches |
 | Session controller | `core/sessions.py` (Phase 2) | Lifecycle and metadata |
 | Statistics | `analysis/*.py` (Phase 3+) | Pure functions on arrays; no I/O, no UI |
-| Presentation | `cli.py` now; `ui/` from Phase 5 | Console first (owner request) |
+| Presentation | `ui/app.py` (PySide6 + pyqtgraph) | Desktop UI from Phase 1 (owner request, D10) |
 | Mock backend | `acquisition/mock.py` (Phase 2) | Same output format; every record tagged `source=mock` |
 
 ## 2. Threading
 
 - **Capture thread**: creates its window *on itself* (Raw Input goes to the thread that owns
   `hwndTarget`). It never prints, logs per record, touches disk or allocates per record.
-- **Main thread**: console loop now (later the Qt GUI thread). It reads from the ring buffer about 10–30
-  times a second. Qt widgets are only ever touched from the GUI thread (signals/queued calls).
+- **Main thread**: the Qt GUI thread. It drains the capture hand-off every 50 ms and redraws at 5 Hz. Qt widgets are only ever touched from the GUI thread (signals/queued calls).
 - Hand-off: a single-producer/single-consumer ring. The producer writes a whole batch, then publishes
   a write index. Python's GIL makes the index publish atomic; a `threading.Lock` is held only for the
   index swap, never during parsing or statistics.
 
-## 3. Event record (in-memory, NumPy structured array, 40 bytes)
+## 3. Event record (in-memory, NumPy structured array, 32 bytes)
 
 | Field | Type | Notes |
 |---|---|---|
-| `seq` | u8 | Monotonic per session |
 | `t_ns` | i8 | Observation timestamp (the batch's timestamp for batch records) |
 | `batch_id` | u4 | Increments per drain call |
 | `batch_n` | u2 | Records in that batch → timestamp quality derived (1 = individual) |
-| `dev` | u2 | Index into the session's device table (0 = unidentified) |
+| `path` | u1 | buffer / message fallback / SIMULATED |
 | `flags` | u2 | RAWMOUSE `usFlags` |
 | `btn` | u2 | `usButtonFlags` |
 | `wheel` | i2 | signed `usButtonData` (meaningful only if a wheel flag is set) |
 | `dx`, `dy` | i4, i4 | `lLastX`, `lLastY` |
-| `q` | u2 | quality bits (focus lost, after overflow, mock, ...) |
 
 Session ID, backend name and timing source are stored once per session, not per record.
-480,000 records (60 s at 8 kHz, if ever observed) take about 19 MB, so a preallocated per-session
+Records are already filtered to the selected mouse. Sequence order is the array order. 480,000 records (60 s at 8 kHz, if ever observed) take about 15 MB, so a preallocated per-session
 array is bounded and fine. Longer sessions spill to a compact binary file in Phase 7.
 
 ## 4. Session model
@@ -80,4 +77,3 @@ the thread (with a timeout) → finalise statistics. Also wired to Ctrl+C and co
 |---|---|---|
 | BatteryBar | `providers/winprops.py` (ContainerId, parents), Razer VID/PID catalogue, `pyproject` layout, PyInstaller one-folder spec, `HANDOFF.md`/`DECISIONS.md` conventions, console-first then PySide6 pattern | Same author, already tested on the same mice |
 | AULA Screen Sync | Memory self-check (`GetProcessMemoryInfo`) and the `perf_counter` loop-timing pattern | Ready-made performance probes |
-| USB Sentinel | Not found on the owner's public GitHub. Revisit if it's made available | — |

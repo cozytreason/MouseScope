@@ -1,17 +1,22 @@
 # HANDOFF
 
-- **Version:** 0.0.0 (no code)
-- **Approved phase:** Phase 0 only. **Phase 0 complete; awaiting owner approval for Phase 1.**
-- **Last verified checkpoint:** tag `phase0-complete` (local repo created in a cloud workspace and delivered as a zip; not yet pushed or on the owner's PC)
-- **Implemented features:** none. Planning documents only.
-- **Acquisition backend (planned):** Raw Input, mouse usage 0x01/0x02, `RIDEV_DEVNOTIFY`, own window that must be in focus; buffered drain with a per-wake `perf_counter_ns` timestamp (see WINDOWS_APIS.md §4–5).
-- **Timestamp semantics:** MEASUREMENT_METHODS.md §2.5 (individual / batch / unavailable).
-- **Statistical methodology:** MSM-0.1 draft (MEASUREMENT_METHODS.md).
-- **Hardware results:** none yet. Owner's mice: Viper V3 Pro SE (1532:00DE cable, 1532:00DF HyperSpeed dongle, max 1 kHz), Naga V2 HyperSpeed (1532:00B4 receiver; Bluetooth). IDs from BatteryBar, verified against Synapse.
-- **Automated tests:** none (no code). Phase 0 checked the x64 RAWINPUT layout with ctypes on Linux x86-64: 24 + 24 = 48 bytes. Must be re-confirmed on Windows.
-- **Performance measurements:** none.
-- **Environment inspection:** the owner's Windows PC was **not reachable** during Phase 0 (desktop bridge offline), so Python version, Windows build and QPC frequency are unknown. `selftest` in Phase 1 collects them.
-- **Known risks:** Win 11 background throttling (mitigated by D2); 8 kHz untestable without a HyperPolling dongle; Python per-record cost unmeasured; Naga extra buttons not observable.
-- **Open owner decisions:** licence; whether to buy a HyperPolling dongle (later); repo name on GitHub; USB Sentinel repo location.
-- **Next assignment:** Phase 1 as scoped in ROADMAP.md.
-- **Restrictions:** no keyboard capture, no background recording, no hooks, no admin, no changes to mouse/OS settings, no fabricated results.
+- **Version:** 0.1.0 (Phase 1 build, **not yet validated on hardware**)
+- **Approved phase:** Phase 1 (owner, 2026-12-11), with the owner's change: build a desktop UI now instead of a console tool.
+- **Last completed phase:** Phase 0 (tag `phase0-complete`). **Do not tag `phase1-complete`** until the owner's tests in PHASE1_HARDWARE_TESTS.md pass.
+- **Project location:** owner keeps it at `D:\Github\MouseScope`, added through GitHub Desktop. Built in a cloud workspace and delivered as a zip; the owner's PC wasn't reachable.
+- **Implemented:**
+  - Raw Input capture (`acquisition/windows_raw_input.py`): its own thread and hidden window; mouse usage only; `RIDEV_INPUTSINK | RIDEV_DEVNOTIFY`; wait → `perf_counter_ns` → `GetRawInputBuffer` drain + `WM_INPUT` fallback; records from one wake-up share its timestamp.
+  - Parser (`acquisition/records.py`): 48-byte x64 RAWINPUT → 32-byte event records; signed wheel; device filtering; unidentified (hDevice 0) excluded.
+  - Device discovery (`acquisition/device_discovery.py`): VID/PID, interface, connection evidence, ContainerId and parent names via `winprops.py` (from BatteryBar).
+  - Simulated mouse (`acquisition/mock.py`): labelled everywhere; goes through the real parser.
+  - Session and statistics (`core/session.py`, `analysis/stats.py`): whole-window and active-motion rate, individual-only intervals, histogram with outside counts, per-metric quality, Markdown report, CSV export.
+  - Desktop app (`ui/app.py`, PySide6 + pyqtgraph): Overview (mockup layout) and Diagnostics; Timing/Motion/CPI/Buttons tabs shown disabled as "Planned"; Identify; focus-loss tracking; Copy results; Export CSV; Live charts toggle.
+- **Timestamp semantics:** MEASUREMENT_METHODS §2.5. The point is "immediately after the capture thread wakes". Batch-of-1 = individual.
+- **Automated tests:** 20 pytest tests pass (Linux, Python 3.13): layout, signed fields, filtering, slow path, statistics vs hand-computed values, quality rules, warm-up, focus loss, report/CSV, mock pipeline, Identify, ID parsing and classification. UI exercised headless with the simulated mouse (screenshots checked).
+- **Not verified (needs Windows):** every Win32 call in `windows_raw_input.py` and `device_discovery.py`; INPUTSINK behaviour; that a hidden window in the foreground process gets full-rate input; Qt not registering its own mouse Raw Input; `run.bat`.
+- **Hardware results:** none yet. Owner's mice: Viper V3 Pro SE (1532:00DE cable, 1532:00DF HyperSpeed dongle, owner confirms 1 kHz max; 8 kHz needs a separate HyperPolling dongle), Naga V2 HyperSpeed (1532:00B4; Bluetooth).
+- **Performance:** none measured.
+- **Known limitations:** Python's thread switch interval is set to 1 ms (process-local) so the capture thread regains the GIL quickly; GUI work can still enlarge batches, which shows up honestly as batch records. Naga thumb-grid buttons are not observable.
+- **Out of scope (owner decision):** USB Sentinel integration (dropped).
+- **Next assignment:** owner runs T0–T13; fix what fails; then tag `phase1-complete`. After that: Phase 2 (storage-ready event buffer, session history) per ROADMAP.
+- **Restrictions:** unchanged (no keyboard capture, no recording outside sessions, no hooks, no admin, no device/OS setting changes, no fabricated results).

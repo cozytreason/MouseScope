@@ -30,7 +30,7 @@ that proves genuine capture from the Viper SE and answers two hardware questions
 | 8 Field handling | WINDOWS_APIS §2–3 | Layout computed; signed wheel; absolute excluded |
 | 9 Existing tools | §E below | — |
 | 10–11 Stack, native code | §D below | Python sufficient for ≤ 1 kHz; native only on evidence |
-| 12 Reuse | ARCHITECTURE §7 | BatteryBar: yes. AULA Screen Sync: memory probe. USB Sentinel: not found publicly |
+| 12 Reuse | ARCHITECTURE §7 | BatteryBar: yes. AULA Screen Sync: memory probe. USB Sentinel: dropped by owner |
 | 13 Terminology | MEASUREMENT_METHODS | Draft MSM-0.1 |
 | 14–17 Architecture, models, buffering, statistics | ARCHITECTURE, MEASUREMENT_METHODS | Done |
 | 18 Shortest path to real records | §F | Phase 1 plan |

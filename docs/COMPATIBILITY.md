@@ -13,8 +13,7 @@ owner's physical results.
 | **Razer Naga V2 HyperSpeed**, HyperSpeed receiver | 1532:00B4 | BatteryBar, verified against Synapse | 125 / 500 / 1,000 Hz (TechPowerUp review) | Untested |
 | Razer Naga V2 HyperSpeed, Bluetooth | (Bluetooth HID; shown by name in BatteryBar) | BatteryBar | No official figure. TechPowerUp cites about 133 Hz for its Bluetooth battery-life figure | Untested |
 
-**Important correction to the brief:** the brief names the "Viper V3 Pro", but BatteryBar's
-handoff records the owner's mouse as the **Viper V3 Pro SE**. The SE ships with the 1,000 Hz
+**Owner confirmed (2026-12-11):** the mouse is the **Viper V3 Pro SE** (the brief said "Viper V3 Pro"). The SE ships with the 1,000 Hz
 HyperSpeed dongle. **With the current hardware, 2/4/8 kHz physical tests are not possible.**
 High-rate behaviour can only be stress-tested with synthetic data (which is not physical evidence)
 until a HyperPolling dongle is available. Buying one requires the owner's approval.

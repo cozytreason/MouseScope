@@ -1,6 +1,6 @@
 # Measurement Methods and Terminology
 
-Methodology version: **MSM-0.1 (draft, Phase 0)**. Every saved session will store the
+Methodology version: **MSM-0.1 (draft; implemented in MouseScope 0.1.0)**. Every saved session will store the
 methodology version it was produced under. Any change to a definition below bumps the version.
 
 This document is the authority on what MouseScope's numbers mean. If the UI, a report or
@@ -60,7 +60,7 @@ It is never a hardware generation timestamp. Every record carries a **timestamp 
 
 | Quality | Meaning | Individual interval statistics allowed? |
 |---|---|---|
-| `individual` | Timestamp taken for this record alone, immediately after it was dequeued (message mode, batch of 1) | Yes, as "observed delivery interval" |
+| `individual` | The capture thread woke and found exactly one record (from any mouse), so the wake-up timestamp is this record's alone | Yes, as "observed delivery interval" |
 | `batch` | Record arrived in a batch of ≥ 2; the timestamp belongs to the batch | **No.** Only batch-level statistics |
 | `unavailable` | No meaningful timestamp | No |
 

@@ -15,7 +15,7 @@ RAWINPUTDEVICE { usUsagePage = 0x01 (Generic Desktop), usUsage = 0x02 (Mouse),
 - Mouse only. Keyboard (0x01/0x06) is never registered. No `RIDEV_PAGEONLY` (it would pull in joysticks and other devices).
 - `RIDEV_DEVNOTIFY` (0x2000) gives `WM_INPUT_DEVICE_CHANGE` on arrival and removal **[doc]**.
 - **Not** `RIDEV_NOLEGACY`: it suppresses legacy mouse messages for our window **[doc]**, which we don't need and which would make the window awkward to use.
-- **Not** `RIDEV_INPUTSINK` by default. Without it, input reaches us only while our window has focus **[doc]**, which matches the brief's "foreground testing" and privacy principles.
+- `RIDEV_INPUTSINK` **is used (revised in Phase 1, D5)**: the target is a hidden window owned by the capture thread, which never has focus itself. Capture exists only between Start and Stop; focus loss of the MouseScope window is logged and makes the session Limited.
 - Stop = register again with `RIDEV_REMOVE` and `hwndTarget = NULL` (otherwise the call fails **[doc]**), then destroy the window.
 
 ## 2. The structures (x64)
@@ -86,8 +86,7 @@ Consequences for MouseScope:
 - **The capture window must be the foreground window during a test.** A console program's text window
   belongs to `conhost`/Windows Terminal, **not** to our process, so "console only" capture would be
   throttled or receive nothing.
-- Phase 1 therefore stays "command-prompt style": controls and results in the console, plus a small
-  plain native capture window the user clicks into. The test is marked Limited/Invalid if focus is lost
+- Phase 1 therefore uses MouseScope's desktop window as the focused window (D2, D10). The test is marked Limited/Invalid if focus is lost
   (`WM_ACTIVATE`/`WM_KILLFOCUS` are logged as capture-health events).
 - Coalesced records may combine several reports' movement. Treat `MOUSE_MOVE_NOCOALESCE` as informational.
 - Windows 10 did not get this change **[reported]**, so behaviour may differ between OS versions.

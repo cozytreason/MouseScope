@@ -1,0 +1,94 @@
+import time
+
+import numpy as np
+
+from mousescope.acquisition import records as r
+from mousescope.acquisition.device_discovery import classify, parse_ids, simulated_device
+from mousescope.acquisition.mock import MOCK_HANDLE, MockCapture
+from mousescope.core.session import Session, SessionConfig
+
+
+def _session(warmup=1.0, rate=1000):
+    cfg = SessionConfig(device=simulated_device(), configured_rate_hz=rate, duration_s=3.0,
+                        warmup_s=warmup, backend="test", simulated=True)
+    return Session(cfg, t_start_ns=0)
+
+
+def _events(times, dx=1):
+    ev = np.zeros(len(times), r.EVENT_DTYPE)
+    ev["t_ns"] = times
+    ev["batch_n"] = 1
+    ev["dx"] = dx
+    return ev
+
+
+def test_warmup_records_are_kept_but_not_analysed():
+    s = _session()
+    s.add([_events(np.arange(0, 3_000_000_000, 1_000_000))])
+    s.stop(3_000_000_000)
+    out = s.summary(3_000_000_000)
+    assert out["n_total"] == 3000
+    assert out["n_warmup"] == 1000
+    assert out["n_analysed"] == 2000
+    assert abs(out["rate_hz"] - 1000) < 1
+    assert out["sum_dx"] == 2000
+
+
+def test_focus_loss_makes_rate_limited():
+    s = _session()
+    s.add([_events(np.arange(0, 3_000_000_000, 1_000_000))])
+    s.focus(2_000_000_000, False)
+    s.stop(3_000_000_000)
+    out = s.summary(3_000_000_000)
+    assert out["focus_lost"] == 1
+    assert out["quality"]["rate"][0] == "Limited"
+
+
+def test_report_and_csv(tmp_path):
+    s = _session()
+    s.add([_events(np.arange(0, 3_000_000_000, 1_000_000))])
+    s.stop(3_000_000_000)
+    from mousescope.acquisition.base import CaptureCounters
+    text = s.report_text(s.summary(3_000_000_000), CaptureCounters(), {"os": "test"})
+    assert "SIMULATED DATA" in text
+    p = tmp_path / "x.csv"
+    assert s.export_csv(str(p)) == 3000
+    first = p.read_text().splitlines()[1]
+    assert ",individual," in first and first.endswith(",raw_input_buffer")
+
+
+def test_mock_runs_through_real_parser():
+    m = MockCapture(rate_hz=1000)
+    m.start(MOCK_HANDLE)
+    time.sleep(0.5)
+    m.stop()
+    ev = np.concatenate(m.take())
+    c = m.counters()
+    assert 300 < len(ev) < 700
+    assert c.records_selected == len(ev)
+    assert set(np.unique(ev["path"])) == {r.PATH_MOCK}
+
+
+def test_identify_mode_counts_movement_per_device():
+    m = MockCapture(rate_hz=500)
+    m.start(None)
+    time.sleep(0.3)
+    m.stop()
+    assert m.take() == []
+    assert m.counters().identify_counts.get(MOCK_HANDLE, 0) > 50
+
+
+def test_device_id_parsing_and_classification():
+    p = r"\\?\HID#VID_1532&PID_00DF&MI_00#7&2b1c&0&0000#{378de44c-56ef-11d1-bc8c-00a0c91405dd}"
+    vid, pid, iface = parse_ids(p)
+    assert (vid, pid, iface) == (0x1532, 0x00DF, "MI_00")
+    conn, _ = classify(p, [], vid, pid)
+    assert "2.4 GHz" in conn
+    bt = r"\\?\HID#{00001124-0000-1000-8000-00805f9b34fb}_VID&00021532_PID&00b4#9&1&0000#{378de44c}"
+    vid, pid, _ = parse_ids(bt)
+    assert (vid, pid) == (0x1532, 0x00B4)
+    assert classify(bt, [], vid, pid)[0] == "Bluetooth"       # Bluetooth wins over the Razer table
+    unknown = r"\\?\HID#VID_046D&PID_C077#6&1#{x}"
+    assert classify(unknown, ["HID\\VID_046D&PID_C077\\6&1", "USB\\VID_046D&PID_C077\\5&2"], 0x046D, 0xC077)[0] \
+        .startswith("USB (cable or wireless receiver")
+    assert classify(r"\\?\Root#RDP_MOU#0000#{x}", [], None, None)[0] == "Virtual"
