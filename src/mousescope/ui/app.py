@@ -11,6 +11,7 @@ import datetime as dt
 import os
 import sys
 import time
+import traceback
 from typing import Optional
 
 import numpy as np
@@ -706,10 +707,57 @@ def dd_capture(simulated: bool) -> CaptureBase:
     return WindowsRawInputCapture()
 
 
+def log_dir() -> str:
+    d = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "MouseScope")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def install_crash_handler() -> None:
+    """The .exe has no console, so unexpected errors are written to a log file and shown in a dialog."""
+    def hook(exc_type, exc, tb):
+        text = "".join(traceback.format_exception(exc_type, exc, tb))
+        path = os.path.join(log_dir(), "crash.log")
+        try:
+            with open(path, "a", encoding="utf-8") as f:
+                f.write(f"\n--- {dt.datetime.now().isoformat(timespec='seconds')} MouseScope {__version__}\n{text}")
+        except OSError:
+            path = "(could not write log)"
+        sys.__excepthook__(exc_type, exc, tb)
+        try:
+            QMessageBox.critical(None, "MouseScope", f"Something went wrong.\n\n{exc!r}\n\nDetails were saved to:\n{path}")
+        except Exception:
+            pass
+    sys.excepthook = hook
+
+
+def run_smoke_test(app: QApplication, w: "MainWindow") -> None:
+    """--smoke-test: record 3 s from the simulated mouse, check the result, exit 0 (pass) or 1 (fail).
+    Used by the automatic build to prove the packaged app starts and works."""
+    w.device_box.setCurrentIndex(w.device_box.count() - 1)          # the simulated mouse is always last
+    w.dur_box.setCurrentIndex(DURATIONS.index(5))
+    w.warm_box.setCurrentIndex(WARMUPS.index(0))
+    w.start_recording()
+
+    def check():
+        s = w.session
+        summ = s.summary(perf(), w.last_counters) if s else None
+        ok = bool(s and s.state == "Complete" and summ and summ["n_analysed"] > 1000 and summ["rate_hz"])
+        msg = (f"MouseScope {__version__} smoke test: {'PASS' if ok else 'FAIL'}; "
+               f"state={s.state if s else None}; records={summ['n_analysed'] if summ else 0}; "
+               f"rate={summ['rate_hz'] if summ else None}\n")
+        with open(os.path.join(log_dir(), "smoke-test.txt"), "w", encoding="utf-8") as f:
+            f.write(msg)
+        print(msg, end="")
+        app.exit(0 if ok else 1)
+    QTimer.singleShot(6500, check)
+
+
 def main() -> int:
     # Let the capture thread get the GIL back quickly after Windows wakes it (default is 5 ms).
     # Affects only this Python process.
     sys.setswitchinterval(0.001)
+    install_crash_handler()
     app = QApplication(sys.argv)
     app.setApplicationName("MouseScope")
     pg.setConfigOptions(antialias=False)   # cheaper redraws while capturing (owner test T13)
@@ -719,6 +767,8 @@ def main() -> int:
         return 1
     w = MainWindow(env)
     w.show()
+    if "--smoke-test" in sys.argv:
+        run_smoke_test(app, w)
     return app.exec()
 
 

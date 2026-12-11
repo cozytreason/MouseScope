@@ -17,3 +17,6 @@ sessions/
 logs/
 *.log
 local_device_ids*.txt
+
+# Build output
+.venv-build/

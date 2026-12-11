@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 (2026-12-12)
+- **Windows installer and portable download.** GitHub builds `MouseScope-Setup.exe` (installs for your user,
+  no admin rights, Start-menu shortcut, uninstaller) and `MouseScope-portable.zip` whenever a version tag is
+  pushed. Same process as BatteryBar.
+- App icon.
+- Unexpected errors are saved to `%LOCALAPPDATA%\MouseScope\crash.log` and shown in a message, since the
+  installed app has no console window.
+- `--smoke-test` option: a 5-second run with the simulated mouse, used by the build to check the packaged
+  app starts and works.
+
 ## 0.2.3 (2026-12-12)
 - Reports and Diagnostics now break down records from other devices (records, movement, Σdx/Σdy per device).
 

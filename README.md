@@ -7,7 +7,7 @@ MouseScope is a free, open-source Windows app that records your mouse's input an
 arrives, how steady the timing is, how it moves, and what the buttons and wheel report. It also tells you
 plainly what software on its own **can't** measure.
 
-> **Version 0.2.3: early but working.** Tested on Windows 11 with a Razer Viper V3 Pro SE (cable and
+> **Version 0.3.0: early but working.** Tested on Windows 11 with a Razer Viper V3 Pro SE (cable and
 > HyperSpeed dongle) and a Razer Naga V2 HyperSpeed (receiver and Bluetooth). Other mice should work through
 > the same standard Windows input, but haven't been tested yet.
 
@@ -36,7 +36,16 @@ the movement counts inside them. That's useful and repeatable, but it isn't the 
 It never labels a mouse "faulty". Long gaps, odd intervals or quick re-presses are shown as observations,
 because Windows scheduling, a still mouse or a deliberate double-click can cause the same thing.
 
-## Getting started
+## Download
+
+Go to the **[latest release](https://github.com/cozytreason/MouseScope/releases/latest)** and download either:
+- **`MouseScope-Setup.exe`**: installs MouseScope for your Windows user (no admin rights) with a Start-menu
+  shortcut and an uninstaller.
+- **`MouseScope-portable.zip`**: unzip anywhere and run `MouseScope.exe`. Nothing is installed.
+
+MouseScope isn't code-signed yet, so Windows SmartScreen may warn you: click **More info → Run anyway**.
+
+## Running from source
 
 1. Install **64-bit Python 3.10 or newer** from [python.org](https://www.python.org/downloads/) and tick
    **Add Python to PATH**.
@@ -84,6 +93,9 @@ One run each on one PC; these show what the app reports, not a ranking of mice. 
 - Code: `src/mousescope/` (capture in `acquisition/`, maths in `analysis/`, sessions in `core/`, the
   window in `ui/`).
 - Tests: `run_tests.bat` or `pytest -q` (34 tests).
+- Build the installer yourself: `build.bat` (needs [Inno Setup 6](https://jrsoftware.org/isinfo.php) for the
+  Setup.exe). Releases: pushing a tag such as `v0.3.0` makes GitHub Actions build the installer and portable zip
+  and attach them to a release.
 - How it measures: [docs/MEASUREMENT_METHODS.md](docs/MEASUREMENT_METHODS.md) ·
   Windows details: [docs/WINDOWS_APIS.md](docs/WINDOWS_APIS.md) ·
   Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
