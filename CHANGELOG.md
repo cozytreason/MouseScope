@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.2 (2026-12-12)
+- **Settings tab** with **colour themes**: Original (midnight blue, the default), Purple, Rose, Teal Graphite
+  and Light. The theme applies straight away, recolours everything including charts, and is remembered.
+  Result colours (✓ Valid, ! Limited, ✕ Invalid) keep their meaning in every theme.
+- Settings also has **Open data folder** and **About MouseScope**.
+- Clearer radio buttons and checkboxes in every theme.
+
 ## 0.3.1 (2026-12-12)
 
 First installer release (0.3.0 was tagged before the build was set up, so it has no download).

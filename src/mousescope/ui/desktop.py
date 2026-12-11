@@ -53,7 +53,7 @@ def claim_single_instance(window_title: str = "MouseScope") -> bool:
     return False
 
 
-def about_html(data_dir: str) -> str:
+def about_html(data_dir: str, muted: str = "#94A6BD") -> str:
     return (
         f"<h3>MouseScope {__version__}</h3>"
         "<p>See what Windows actually receives from your mouse.<br><i>Beyond the specifications.</i></p>"
@@ -63,5 +63,5 @@ def about_html(data_dir: str) -> str:
         "See THIRD-PARTY-NOTICES.</p>"
         "<p>Measures software-observed input only: not USB polling, wireless timing or latency. "
         "Not affiliated with Razer, Microsoft or any mouse maker.</p>"
-        f"<p style='color:#94A6BD'>Logs and settings data: {data_dir}</p>"
+        f"<p style='color:{muted}'>Logs: {data_dir}</p>"
     )

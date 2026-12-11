@@ -124,6 +124,7 @@ def main() -> None:
     grab(w, 1, "timing")
     grab(w, 2, "motion")
     grab(w, 4, "buttons")
+    grab(w, 5, "settings")
     tag = "See what Windows actually receives from your mouse."
     card_image(1280, 420, over, tag, False).save(os.path.join(OUT, "banner.png"))
     card_image(1280, 640, over, tag, True).save(os.path.join(OUT, "social-preview.png"))

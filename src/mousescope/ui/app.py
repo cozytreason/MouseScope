@@ -35,7 +35,8 @@ from . import theme as T
 RATES = [None, 125, 250, 500, 1000, 2000, 4000, 8000]
 DURATIONS = [5, 10, 20, 30, 60, None]
 WARMUPS = [0, 1, 2, 3]
-TABS = ["Overview", "Timing", "Motion", "CPI", "Buttons", "Diagnostics"]
+TABS = ["Overview", "Timing", "Motion", "CPI", "Buttons", "Settings", "Diagnostics"]
+DIAG_TAB = 6
 
 
 def perf() -> int:
@@ -61,6 +62,7 @@ def app_pixmap(size: int) -> QPixmap:
 
 from .widgets import ChartCard, StatCard, label  # noqa: E402
 from .pages import ButtonsPage, CpiPage, MotionPage, TimingPage  # noqa: E402
+from .settings_page import SettingsPage  # noqa: E402
 from .desktop import about_html, asset_path, claim_single_instance, set_taskbar_identity  # noqa: E402
 
 
@@ -78,12 +80,17 @@ class MainWindow(QMainWindow):
         self._wrong_device_warned = False
 
         self.settings = QSettings("cozytreason", "MouseScope")
+        T.apply(str(self.settings.value("ui/theme", T.DEFAULT)))
         self.setWindowTitle("MouseScope")
         self.setWindowIcon(app_icon())
         self.resize(540, 920)
         self._build()
         self.restore_choices()
         self.refresh_devices()
+        copy = QAction(self)
+        copy.setShortcut("Ctrl+Shift+C")
+        copy.triggered.connect(self.copy_results)
+        self.addAction(copy)
         self.timer = QTimer(self)
         self.timer.setInterval(50)
         self.timer.timeout.connect(self.on_tick)
@@ -116,7 +123,7 @@ class MainWindow(QMainWindow):
         outer.addLayout(head)
 
         tabs = QHBoxLayout()
-        tabs.setSpacing(6)
+        tabs.setSpacing(5)
         self.tab_group = QButtonGroup(self)
         self.stack = QStackedWidget()
         for i, name in enumerate(TABS):
@@ -138,6 +145,8 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self._overview())
         for pg_ in (self.timing_page, self.motion_page, self.cpi_page, self.buttons_page):
             self.stack.addWidget(pg_.widget)
+        self.settings_page = SettingsPage(self.set_theme, self.open_data_folder, self.show_about)
+        self.stack.addWidget(self.settings_page.widget)
         self.stack.addWidget(self._diagnostics())
         outer.addWidget(self.stack, 1)
 
@@ -145,10 +154,6 @@ class MainWindow(QMainWindow):
         outer.addWidget(self.footer)
         self.setCentralWidget(root)
         self.setStyleSheet(T.STYLE)
-        copy = QAction(self)
-        copy.setShortcut("Ctrl+Shift+C")
-        copy.triggered.connect(self.copy_results)
-        self.addAction(copy)
 
     def _overview(self) -> QWidget:
         page = QWidget()
@@ -371,7 +376,7 @@ class MainWindow(QMainWindow):
 
     def on_tab(self, i: int) -> None:
         self.stack.setCurrentIndex(i)
-        if i == 5:
+        if i == DIAG_TAB:
             self.update_diagnostics()
         elif self.session and i in self.pages and i != 3:
             self.refresh_page(i)
@@ -422,6 +427,7 @@ class MainWindow(QMainWindow):
             self.start_btn.style().polish(self.start_btn)
             self.cpi_page.go.setEnabled(False)
         self.alert.hide()
+        self.settings_page.set_recording(True)
         self.timer.start()
         self.update_views(force=True)
 
@@ -445,6 +451,7 @@ class MainWindow(QMainWindow):
         self.start_btn.style().polish(self.start_btn)
         self.start_btn.setEnabled(True)
         self.cpi_page.go.setEnabled(True)
+        self.settings_page.set_recording(False)
         self.update_views(force=True)
         if self.session.config.purpose == "cpi":
             self.cpi_page.set_recording(False)
@@ -702,19 +709,47 @@ class MainWindow(QMainWindow):
             f.write(self.session.report_text(s, self.last_counters, self.env, self.device_names()))
         QMessageBox.information(self, "MouseScope", f"Saved {n:,} records and a summary next to it.")
 
+    def set_theme(self, name: str) -> None:
+        """Switch theme by rebuilding the window's widgets (charts included) with the new colours."""
+        if name == T.current or (self.session and self.session.state == "Recording"):
+            return
+        self.save_choices()
+        T.apply(name)
+        self.settings.setValue("ui/theme", T.current)
+        trials = self.cpi_page.trials
+        tab = self.tab_group.checkedId()
+        self.tab_group.deleteLater()
+        self._build()                          # replaces the central widget; Qt deletes the old one
+        self.cpi_page.trials = trials
+        self.cpi_page._render()
+        self.restore_choices(geometry=False)
+        self.refresh_devices()
+        if self.session:
+            self.update_views(force=True)
+            for i in self.pages:
+                self.refresh_page(i)
+        self.update_diagnostics()
+        self.tab_group.button(tab).click()
+
+    def open_data_folder(self) -> None:
+        path = log_dir()
+        if sys.platform == "win32":
+            os.startfile(path)
+        else:
+            QMessageBox.information(self, "MouseScope", path)
+
     def show_about(self) -> None:
-        from .app import log_dir
         box = QMessageBox(self)
         box.setWindowTitle("About MouseScope")
         box.setIconPixmap(app_pixmap(64))
         box.setTextFormat(Qt.RichText)
-        box.setText(about_html(log_dir()))
+        box.setText(about_html(log_dir(), T.MUTED))
         box.exec()
 
-    def restore_choices(self) -> None:
+    def restore_choices(self, geometry: bool = True) -> None:
         st = self.settings
         geo = st.value("window/geometry")
-        if geo is not None:
+        if geometry and geo is not None:
             self.restoreGeometry(geo)
         for box, key, values in ((self.rate_box, "test/rate", RATES), (self.dur_box, "test/duration", DURATIONS),
                                  (self.warm_box, "test/warmup", WARMUPS)):

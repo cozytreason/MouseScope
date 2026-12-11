@@ -40,6 +40,7 @@ Prefer no installer? Download **`MouseScope-portable.zip`**, unzip it anywhere, 
 - **Honest quality labels:** each result is marked *Valid*, *Limited* or *Invalid*, with the reason (for example "MouseScope lost focus" or "the mouse barely moved").
 - **Any mouse, any connection:** wired, 2.4 GHz dongle or Bluetooth, through standard Windows input. **Identify** picks the right device when a mouse appears more than once.
 - **Reports:** **Copy results** puts a text report on the clipboard; **Export CSV…** saves every update.
+- **Themes:** Original (midnight blue), Purple, Rose, Teal Graphite or Light, under **Settings**.
 - **Light and local:** no account, no internet, no telemetry.
 
 ## Using MouseScope
@@ -115,7 +116,7 @@ Requirements: Windows 10/11 and 64-bit Python 3.10+.
 | Build the installer too | install [Inno Setup 6](https://jrsoftware.org/isinfo.php), then run `build.bat` |
 | Redraw icons and screenshots | `python scripts/make_icons.py`, `python scripts/make_screenshots.py` |
 
-Pushing a tag such as `v0.3.1` makes GitHub Actions build the installer and portable zip and attach them to a release. The tag must match the version in `src/mousescope/__init__.py`.
+Pushing a tag such as `v0.3.2` makes GitHub Actions build the installer and portable zip and attach them to a release. The tag must match the version in `src/mousescope/__init__.py`.
 
 How it measures: **[docs/MEASUREMENT_METHODS.md](docs/MEASUREMENT_METHODS.md)** · Windows details: **[docs/WINDOWS_APIS.md](docs/WINDOWS_APIS.md)** · Design: **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** · Plans: **[docs/ROADMAP.md](docs/ROADMAP.md)** · Changes: **[CHANGELOG.md](CHANGELOG.md)**
 
