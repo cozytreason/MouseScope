@@ -1,59 +1,96 @@
 # MouseScope
 
-**High-Fidelity Mouse Input Instrumentation and Performance Analysis Platform**
+**See what Windows actually receives from your mouse.**
 *Beyond the specifications.*
 
-MouseScope is a planned free, open-source Windows tool that captures, analyses and reports
-what Windows actually delivers from your mouse: event rate, timing consistency, movement,
-buttons and scroll wheel. It also says clearly what software alone **cannot** measure.
+MouseScope is a free, open-source Windows app that records your mouse's input and shows how often it
+arrives, how steady the timing is, how it moves, and what the buttons and wheel report. It also tells you
+plainly what software on its own **can't** measure.
 
-> **Status: Phase 1 built (version 0.1.0), not yet tested on real hardware.**
-> Real capture needs Windows 10/11 and 64-bit Python 3.10+. A clearly labelled simulated mouse
-> lets you try the app without hardware.
+> **Version 0.2.3: early but working.** Tested on Windows 11 with a Razer Viper V3 Pro SE (cable and
+> HyperSpeed dongle) and a Razer Naga V2 HyperSpeed (receiver and Bluetooth). Other mice should work through
+> the same standard Windows input, but haven't been tested yet.
 
-## What it will measure, and what it won't
+## What it shows
 
-| It will observe (software-side) | It cannot measure on its own |
+| Tab | What you get |
 |---|---|
-| Raw Input records Windows delivers to MouseScope | Physical USB polling timing |
-| Observed event rate and observed delivery intervals | Wireless radio timing, packet loss, interference |
-| Relative movement counts, button transitions, wheel deltas | Absolute click or motion latency |
-| Estimated CPI from guided ruler trials | Sensor-internal behaviour |
+| **Overview** | Records per second, the expected interval for your polling rate, average interval, sample count, a rate chart, an interval histogram, and a quality rating for each result |
+| **Timing** | Full interval statistics (median, spread, percentiles), every interval over time, and the longest gaps |
+| **Motion** | The path your mouse traced, net movement on each axis, and movement rate over time |
+| **CPI** | A guided ruler test that checks whether your mouse reports the CPI/DPI you set |
+| **Buttons** | Button presses and releases, how long each press lasted, quick re-presses flagged for a look, and scroll-wheel direction |
+| **Diagnostics** | Your PC's clock and setup, every mouse Windows reports, and the health of the recording |
 
-The full vocabulary is in [docs/MEASUREMENT_METHODS.md](docs/MEASUREMENT_METHODS.md).
+**Copy results** puts a text report on the clipboard; **Export CSV…** saves every record.
 
-## Run it
+## What it can and can't tell you
 
-1. Install 64-bit Python 3.10+ from python.org (tick **Add to PATH**).
-2. Double-click **`run.bat`**. The first run sets up `.venv` and installs NumPy, PySide6 and pyqtgraph.
-3. Pick your mouse (or press **Identify** and move it), set the polling rate you chose in Synapse, press
-   **Start recording** and move the mouse in circles. **Keep the MouseScope window in front while recording.**
-4. **Copy results** puts a text report on the clipboard; **Export CSV…** saves the raw records.
+MouseScope measures what **Windows delivers to MouseScope**: records per second, the time between them, and
+the movement counts inside them. That's useful and repeatable, but it isn't the same as:
 
-Tests: `run_tests.bat` (or `pytest -q`). Hardware test plan: [docs/PHASE1_HARDWARE_TESTS.md](docs/PHASE1_HARDWARE_TESTS.md).
+- the mouse's USB polling at the hardware level,
+- wireless radio timing, packet loss or interference,
+- click latency or motion latency (these need external equipment, such as a high-speed camera).
 
-## Documents
+It never labels a mouse "faulty". Long gaps, odd intervals or quick re-presses are shown as observations,
+because Windows scheduling, a still mouse or a deliberate double-click can cause the same thing.
 
-| Document | Purpose |
-|---|---|
-| [docs/PHASE1_HARDWARE_TESTS.md](docs/PHASE1_HARDWARE_TESTS.md) | **Owner's test checklist for Phase 1** |
-| [docs/PHASE0_REPORT.md](docs/PHASE0_REPORT.md) | Feasibility findings and recommendations |
-| [docs/MEASUREMENT_METHODS.md](docs/MEASUREMENT_METHODS.md) | Terminology, eligibility rules, formulas, quality classes |
-| [docs/WINDOWS_APIS.md](docs/WINDOWS_APIS.md) | Raw Input, structure layout, acquisition modes, timing, device identity |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Minimal architecture, event and session models, buffering, capture health |
-| [docs/TEST_PROTOCOLS.md](docs/TEST_PROTOCOLS.md) | Event-rate protocol and the physical test matrix for the owner's mice |
-| [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) | What is known (and not yet verified) about each mouse |
-| [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | How CPU, memory and capture overhead will be measured |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Staged phases, console first |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Decision log |
-| [docs/HANDOFF.md](docs/HANDOFF.md) | Current state for the next development session |
+## Getting started
 
-## Principles
+1. Install **64-bit Python 3.10 or newer** from [python.org](https://www.python.org/downloads/) and tick
+   **Add Python to PATH**.
+2. Download or clone this repository and double-click **`run.bat`**. The first run sets up a private `.venv`
+   folder and installs PySide6, pyqtgraph and NumPy (1–2 minutes). After that it opens straight away.
+3. Pick your mouse, or press **Identify** and move it.
+4. Set **Configured polling rate** to what you chose in your mouse's software (MouseScope can't read or
+   change it).
+5. Press **Start recording** and move the mouse in steady circles. **Keep the MouseScope window in front and
+   don't click** during rate tests.
 
-Local only, no accounts, no telemetry. It records only while you've started a test. It never
-captures keyboard input, never modifies input, mouse settings or firmware, and never touches
-games. Measurements are never fabricated, and simulated data is always labelled as simulated.
+Want to try it without a mouse test? Choose **Simulated mouse**: demo data, clearly labelled, never mixed
+with real results.
+
+### Tips for good results
+- **Keep MouseScope focused.** Windows 11 limits apps in the background to about 125 mouse records per second,
+  so the report flags any focus loss.
+- **Keep the mouse moving.** A mouse only sends records when it moves, so pauses lower the rate.
+- **Don't click while testing the rate.** Clicking makes the movement uneven.
+- Many mice appear more than once in the list (several interfaces). Use **Identify** to pick the right one.
+
+## Example results (Windows 11, 1,000 Hz, 20 s of continuous circles)
+
+| Mouse and connection | Records/s | Median interval | Pauses over 4 ms |
+|---|---|---|---|
+| Viper V3 Pro SE, USB cable | 1,000.0 | 999.8 µs | 0 |
+| Viper V3 Pro SE, HyperSpeed dongle | 998.2 | 999.8 µs | 3 |
+| Naga V2 HyperSpeed, HyperSpeed receiver | 998.6 | 999.9 µs | 3 |
+| Naga V2 HyperSpeed, Bluetooth | 114.3 | 8,702.9 µs | — |
+| Viper, dongle at 500 Hz | 499.6 | 2,000.2 µs | 1 (> 8 ms) |
+
+One run each on one PC; these show what the app reports, not a ranking of mice. Full results are in
+[docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
+## Privacy and safety
+
+- Runs locally. No account, no internet, no telemetry.
+- Records **only** between Start and Stop, and only mouse input. It never reads the keyboard.
+- Never changes your mouse, its settings or Windows settings, and doesn't touch games.
+  Run tests outside games.
+- No administrator rights or drivers needed.
+
+## For developers
+
+- Code: `src/mousescope/` (capture in `acquisition/`, maths in `analysis/`, sessions in `core/`, the
+  window in `ui/`).
+- Tests: `run_tests.bat` or `pytest -q` (34 tests).
+- How it measures: [docs/MEASUREMENT_METHODS.md](docs/MEASUREMENT_METHODS.md) ·
+  Windows details: [docs/WINDOWS_APIS.md](docs/WINDOWS_APIS.md) ·
+  Design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ·
+  Plans: [docs/ROADMAP.md](docs/ROADMAP.md) ·
+  Changes: [CHANGELOG.md](CHANGELOG.md)
 
 ## Licence
 
-Not chosen yet (owner decision pending; BatteryBar uses MIT).
+MIT, see [LICENSE](LICENSE). Libraries and acknowledgements: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+MouseScope isn't affiliated with Razer, Microsoft or any mouse maker.

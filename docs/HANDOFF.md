@@ -3,7 +3,7 @@
 - **Version:** 0.2.3. Phase 1 capture **validated on the Viper SE dongle at 500/1,000 Hz** (T1, T4, T5, T13: see COMPATIBILITY.md). Also passed: T2, T3, T6, T7 (cable), T8 (Naga receiver), T9 (Naga Bluetooth). **T10 failed on 0.2.1** (unplug not detected), fix in 0.2.2 awaiting retest. Remaining: T10 retest, T11, T12, T14, T15.
 - **Approved phase:** Phase 1 (owner, 2026-12-11), with the owner's change: build a desktop UI now instead of a console tool.
 - **Last completed phase:** Phase 0 (tag `phase0-complete`). **Do not tag `phase1-complete`** until the owner's tests in PHASE1_HARDWARE_TESTS.md pass.
-- **Project location:** owner keeps it at `D:\Github\MouseScope`. Owner asked (2026-12-12) to drop GitHub publishing and focus on building the app. Delivered as zips from a cloud workspace.
+- **Project location:** owner keeps it at `D:\Github\MouseScope`. **Published by the owner as v0.2.3** (git tag `v0.2.3`) with LICENSE (MIT), THIRD-PARTY-NOTICES, CHANGELOG and a public README. Delivered as zips from a cloud workspace.
 - **Implemented:**
   - Raw Input capture (`acquisition/windows_raw_input.py`): its own thread and hidden window; mouse usage only; `RIDEV_INPUTSINK | RIDEV_DEVNOTIFY`; wait → `perf_counter_ns` → `GetRawInputBuffer` drain + `WM_INPUT` fallback; records from one wake-up share its timestamp.
   - Parser (`acquisition/records.py`): 48-byte x64 RAWINPUT → 32-byte event records; signed wheel; device filtering; unidentified (hDevice 0) excluded.
@@ -25,5 +25,6 @@
 - **Performance:** none measured.
 - **Known limitations:** Python's thread switch interval is set to 1 ms (process-local) so the capture thread regains the GIL quickly; GUI work can still enlarge batches, which shows up honestly as batch records. Naga thumb-grid buttons are not observable.
 - **Out of scope (owner decision):** USB Sentinel integration (dropped).
+- **Owner decisions (2026-12-12):** skipped the 5-trial CPI test (T14) and the memory check (T12) for now. Next build target: a standalone `MouseScope.exe` via PyInstaller (`build.bat`), single-file preferred.
 - **Next assignment:** owner runs T0–T13; fix what fails; then tag `phase1-complete`. After that: Phase 2 (storage-ready event buffer, session history) per ROADMAP.
 - **Restrictions:** unchanged (no keyboard capture, no recording outside sessions, no hooks, no admin, no device/OS setting changes, no fabricated results).

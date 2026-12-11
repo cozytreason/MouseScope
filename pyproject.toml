@@ -3,6 +3,9 @@ name = "mousescope"
 version = "0.2.3"
 description = "Software-observable mouse input instrumentation for Windows"
 requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "cozytreason" }]
+readme = "README.md"
 dependencies = ["numpy>=1.26", "PySide6-Essentials>=6.6", "pyqtgraph>=0.13.7"]
 
 [project.optional-dependencies]
