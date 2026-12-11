@@ -25,6 +25,7 @@ class SessionConfig:
     warmup_s: float
     backend: str
     simulated: bool
+    purpose: str = "test"                    # "test" (Overview) or "cpi" (one CPI calibration trial)
 
 
 @dataclass
@@ -120,6 +121,8 @@ class Session:
         }
         s["quality"] = stats.assess_quality(s)
         s["_iv_ns"] = iv
+        s["_sel"] = sel
+        s["_t0"], s["_t1"] = t0, t1
         return s
 
     # ---- output ----

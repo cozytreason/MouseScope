@@ -17,7 +17,7 @@ import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPen, QPixmap
-from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QFileDialog, QFrame,
+from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QFileDialog,
                                QGridLayout, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
                                QPlainTextEdit, QPushButton, QScrollArea, QStackedWidget, QVBoxLayout,
                                QWidget)
@@ -34,10 +34,7 @@ from . import theme as T
 RATES = [None, 125, 250, 500, 1000, 2000, 4000, 8000]
 DURATIONS = [5, 10, 20, 30, 60, None]
 WARMUPS = [0, 1, 2, 3]
-PLANNED_TABS = [("Timing", "Planned: Phase 4 (detailed interval analysis)"),
-                ("Motion", "Planned: Phase 6 (movement trajectory)"),
-                ("CPI", "Planned: Phase 8 (guided CPI calibration)"),
-                ("Buttons", "Planned: Phase 9 (button and scroll diagnostics)")]
+TABS = ["Overview", "Timing", "Motion", "CPI", "Buttons", "Diagnostics"]
 
 
 def perf() -> int:
@@ -62,63 +59,8 @@ def app_icon(size: int = 64) -> QIcon:
     return QIcon(pm)
 
 
-def card() -> QFrame:
-    f = QFrame()
-    f.setObjectName("card")
-    return f
-
-
-def label(text: str, name: str = "", wrap: bool = False) -> QLabel:
-    lb = QLabel(text)
-    if name:
-        lb.setObjectName(name)
-    lb.setWordWrap(wrap)
-    return lb
-
-
-class StatCard(QFrame):
-    def __init__(self, title: str) -> None:
-        super().__init__()
-        self.setObjectName("card")
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(12, 10, 12, 10)
-        lay.setSpacing(2)
-        lay.addWidget(label(title, "statTitle"))
-        self.value = label("—", "statValue")
-        self.unit = label("", "statUnit", wrap=True)
-        lay.addWidget(self.value)
-        lay.addWidget(self.unit)
-
-    def set(self, value: str, unit: str, tone: str = "") -> None:
-        self.value.setText(value)
-        self.unit.setText(unit)
-        self.value.setStyleSheet(f"color: {T.TONE.get(tone, T.TEXT)};" if tone else "")
-
-
-class ChartCard(QFrame):
-    def __init__(self, title: str, x_label: str, y_label: str) -> None:
-        super().__init__()
-        self.setObjectName("card")
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(12, 10, 12, 8)
-        lay.setSpacing(4)
-        lay.addWidget(label(title.upper(), "section"))
-        self.caption = label("", "caption", wrap=True)
-        lay.addWidget(self.caption)
-        self.plot = pg.PlotWidget()
-        self.plot.setBackground(T.CARD)
-        self.plot.setFixedHeight(200)
-        self.plot.showGrid(x=False, y=True, alpha=0.25)
-        self.plot.setMenuEnabled(False)
-        self.plot.setMouseEnabled(x=False, y=False)
-        self.plot.hideButtons()
-        for ax in ("left", "bottom"):
-            a = self.plot.getAxis(ax)
-            a.setPen(pg.mkPen(T.GRID))
-            a.setTextPen(pg.mkPen(T.MUTED))
-        self.plot.setLabel("bottom", x_label, color=T.MUTED)
-        self.plot.setLabel("left", y_label, color=T.MUTED)
-        lay.addWidget(self.plot)
+from .widgets import ChartCard, StatCard, label  # noqa: E402
+from .pages import ButtonsPage, CpiPage, MotionPage, TimingPage  # noqa: E402
 
 
 class MainWindow(QMainWindow):
@@ -169,20 +111,25 @@ class MainWindow(QMainWindow):
         tabs.setSpacing(6)
         self.tab_group = QButtonGroup(self)
         self.stack = QStackedWidget()
-        for i, (name, tip) in enumerate([("Overview", "")] + PLANNED_TABS + [("Diagnostics", "")]):
+        for i, name in enumerate(TABS):
             b = QPushButton(name)
             b.setObjectName("tab")
             b.setCheckable(True)
-            if tip:
-                b.setEnabled(False)
-                b.setToolTip(tip)
             tabs.addWidget(b)
             self.tab_group.addButton(b, i)
         self.tab_group.button(0).setChecked(True)
-        self.tab_group.idClicked.connect(lambda i: self.stack.setCurrentIndex(0 if i == 0 else 1))
+        self.tab_group.idClicked.connect(self.on_tab)
         outer.addLayout(tabs)
 
+        self.timing_page = TimingPage()
+        self.motion_page = MotionPage()
+        self.cpi_page = CpiPage(lambda: self.start_recording(purpose="cpi"),
+                                lambda: self.stop_recording("Complete", manual=True))
+        self.buttons_page = ButtonsPage()
+        self.pages = {1: self.timing_page, 2: self.motion_page, 3: self.cpi_page, 4: self.buttons_page}
         self.stack.addWidget(self._overview())
+        for pg_ in (self.timing_page, self.motion_page, self.cpi_page, self.buttons_page):
+            self.stack.addWidget(pg_.widget)
         self.stack.addWidget(self._diagnostics())
         outer.addWidget(self.stack, 1)
 
@@ -358,7 +305,10 @@ class MainWindow(QMainWindow):
             self.device_info.setText("No mouse found.")
             return
         extra = f" · {d.buttons} buttons" if d.buttons else ""
-        self.device_info.setText(f"Connection: {d.connection}{extra}")
+        sib = [x for x in self.devices if d.container_id and x.container_id == d.container_id]
+        multi = (f"\nThis device gives Windows {len(sib)} mouse interfaces; movement usually arrives on only one. "
+                 "If a test shows no records, press Identify and move the mouse.") if len(sib) > 1 else ""
+        self.device_info.setText(f"Connection: {d.connection}{extra}{multi}")
         self.identify_btn.setEnabled(sys.platform == "win32")
         self.update_banner()
         self.update_footer()
@@ -406,9 +356,23 @@ class MainWindow(QMainWindow):
         else:
             self.start_recording()
 
-    def start_recording(self) -> None:
+    def on_tab(self, i: int) -> None:
+        self.stack.setCurrentIndex(i)
+        if i == 5:
+            self.update_diagnostics()
+        elif self.session and i in self.pages and i != 3:
+            self.refresh_page(i)
+
+    def refresh_page(self, i: int) -> None:
+        if not (self.session and self.last_summary) or i not in self.pages or i == 3:
+            return
+        self.pages[i].refresh(self.session, self.last_summary, self.last_counters)
+
+    def start_recording(self, purpose: str = "test") -> None:
         d = self.selected_device()
         if not d:
+            return
+        if self.session and self.session.state == "Recording":
             return
         rate = self.rate_box.currentData()
         try:
@@ -416,9 +380,11 @@ class MainWindow(QMainWindow):
         except CaptureError as e:
             QMessageBox.warning(self, "MouseScope", str(e))
             return
-        cfg = SessionConfig(device=d, configured_rate_hz=rate, duration_s=self.dur_box.currentData(),
-                            warmup_s=float(self.warm_box.currentData()),
-                            backend=self.capture.backend_name, simulated=d.simulated)
+        cpi = purpose == "cpi"
+        cfg = SessionConfig(device=d, configured_rate_hz=rate,
+                            duration_s=None if cpi else self.dur_box.currentData(),
+                            warmup_s=0.0 if cpi else float(self.warm_box.currentData()),
+                            backend=self.capture.backend_name, simulated=d.simulated, purpose=purpose)
         self.session = Session(cfg)
         self.session.t_start_ns = perf()
         if QApplication.applicationState() != Qt.ApplicationActive:
@@ -432,9 +398,14 @@ class MainWindow(QMainWindow):
             return
         for w in (self.device_box, self.rate_box, self.dur_box, self.warm_box, self.identify_btn):
             w.setEnabled(False)
-        self.start_btn.setText("Stop recording")
-        self.start_btn.setProperty("recording", True)
-        self.start_btn.style().polish(self.start_btn)
+        if cpi:
+            self.cpi_page.set_recording(True)
+            self.start_btn.setEnabled(False)
+        else:
+            self.start_btn.setText("Stop recording")
+            self.start_btn.setProperty("recording", True)
+            self.start_btn.style().polish(self.start_btn)
+            self.cpi_page.go.setEnabled(False)
         self.alert.hide()
         self.timer.start()
         self.update_views(force=True)
@@ -455,7 +426,14 @@ class MainWindow(QMainWindow):
         self.start_btn.setText("Start recording")
         self.start_btn.setProperty("recording", False)
         self.start_btn.style().polish(self.start_btn)
+        self.start_btn.setEnabled(True)
+        self.cpi_page.go.setEnabled(True)
         self.update_views(force=True)
+        if self.session.config.purpose == "cpi":
+            self.cpi_page.set_recording(False)
+            self.cpi_page.add_trial(self.last_summary)
+        for i in self.pages:
+            self.refresh_page(i)
         self.update_diagnostics()
         if state == "Interrupted":
             self.alert.setText("Recording interrupted: the selected mouse was disconnected. "
@@ -548,8 +526,13 @@ class MainWindow(QMainWindow):
         else:
             self.quality.setText("")
 
+        if recording and s.config.purpose == "cpi":
+            self.cpi_page.live_update(summ)
         if not (self.live_box.isChecked() or force or not recording):
             return
+        cur = self.stack.currentIndex()
+        if cur in self.pages and recording:
+            self.refresh_page(cur)
         ev = s.events()
         t0, t1 = s.analysis_start_ns, s.end_ns(now)
         times, rate = stats.rolling_rate(ev["t_ns"], t0, t1)
@@ -656,7 +639,10 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, "MouseScope", "Record a session first.")
             return
         s = self.session.summary(perf(), self.last_counters)
-        QApplication.clipboard().setText(self.session.report_text(s, self.last_counters, self.env))
+        text = self.session.report_text(s, self.last_counters, self.env)
+        if self.cpi_page.trials:
+            text += "\n\n" + "\n".join(self.cpi_page.report_lines())
+        QApplication.clipboard().setText(text)
         self.copy_btn.setText("Copied ✓")
         QTimer.singleShot(1500, lambda: self.copy_btn.setText("Copy results"))
 

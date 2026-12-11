@@ -20,6 +20,10 @@ from Phase 1 (D10), so the old Phase 5 "initial desktop interface" is mostly pul
 | 12 | PyInstaller build, installer, docs, release | — | Runs without dev tools, no admin |
 | 13 | Optional advanced instrumentation | — | Post-release only |
 
+## Built ahead of schedule (0.2.0, at the owner's request to keep building)
+
+First versions of the Timing (Phase 4), Motion (Phase 6), CPI (Phase 8) and Buttons/scroll (Phase 9) pages. They use the same records and will be revisited once hardware results come in.
+
 ## Phase 1 scope (as built)
 
 See HANDOFF.md. Out of scope for Phase 1: saved session history, Motion/CPI/Buttons pages, packaging.

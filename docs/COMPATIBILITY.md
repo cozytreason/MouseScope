@@ -18,6 +18,16 @@ HyperSpeed dongle. **With the current hardware, 2/4/8 kHz physical tests are not
 High-rate behaviour can only be stress-tested with synthetic data (which is not physical evidence)
 until a HyperPolling dongle is available. Buying one requires the owner's approval.
 
+## Owner's PC: T0 self-test (2026-12-12, MouseScope 0.1.0)
+
+- Windows build 26300 (Windows 11), Python 3.12.10 64-bit, AMD CPU.
+- QueryPerformanceCounter at 10 MHz (100 ns tick); back-to-back clock reads: median 100 ns, P99 200 ns, max 15.8 µs.
+- RAWINPUT record size 48 bytes, as expected. Thread switch interval 1 ms.
+- Raw Input lists **two mouse interfaces per Razer device**: `MI_00` (5 buttons) and `MI_01 COL02` (6 buttons), sharing one ContainerId.
+  Which one carries movement is not yet confirmed (expected: MI_00). Identify settles it.
+- Also listed: the AULA HERO 68 HE keyboard's mouse collection (372E:103E MI_01 COL04) and a built-in FTCS0038 pointing device (touchpad).
+- No capture run yet (T1 onward pending).
+
 ## Button observability (expected, to verify)
 
 - Standard Raw Input exposes at most 5 buttons + vertical/horizontal wheel.

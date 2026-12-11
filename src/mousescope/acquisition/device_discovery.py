@@ -89,15 +89,20 @@ def classify(path: str, ancestor_ids: list[str], vid: Optional[int], pid: Option
         return KNOWN[(vid, pid)][1], [f"USB ID {vid:04X}:{pid:04X} in MouseScope's verified Razer list"]
     if "USB\\" in chain or "#VID_" in up:
         return "USB (cable or wireless receiver: not distinguishable)", ["USB parent device found"]
+    if up.startswith("\\\\?\\HID#") and "VID" not in up:
+        return "Internal (not USB or Bluetooth)", ["no USB or Bluetooth IDs in the device path"]
     return "Unknown", []
 
 
-def _name_for(vid, pid, ancestors) -> str:
+def _name_for(vid, pid, ancestors, path: str = "") -> str:
     if vid is not None and (vid, pid) in KNOWN:
         return KNOWN[(vid, pid)][0]
     for _iid, nm in ancestors:
         if nm and "hid-compliant" not in nm.lower():
             return nm
+    m = re.match(r"\\\\\?\\HID#([A-Z0-9]+)&", path.upper())
+    if vid is None and m:
+        return f"Built-in pointing device {m.group(1)} (e.g. touchpad)"
     return "Mouse (name not reported)"
 
 
@@ -173,7 +178,7 @@ def list_mice() -> list[MouseDevice]:
         conn, evidence = classify(path, [a for a, _ in anc], vid, pid)
         info = _device_info(d.hDevice)
         out.append(MouseDevice(
-            handle=handle, path=path, name=_name_for(vid, pid, anc), connection=conn,
+            handle=handle, path=path, name=_name_for(vid, pid, anc, path), connection=conn,
             vid=vid, pid=pid, interface=iface, container_id=winprops.container_id(iid),
             buttons=int(info.mouse.dwNumberOfButtons) if info else None,
             has_hwheel=bool(info.mouse.fHasHorizontalWheel) if info else None,

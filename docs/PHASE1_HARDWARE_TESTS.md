@@ -13,7 +13,7 @@ it back into the chat with the test ID. It takes about 20 minutes in total.
 
 | ID | Do this | Settings in MouseScope | Paste back |
 |---|---|---|---|
-| **T0** | Just open the app and go to **Diagnostics** | — | Diagnostics text |
+| **T0** ✅ | Just open the app and go to **Diagnostics** | — | Done 2026-12-12 |
 | **T1** | Viper on its **HyperSpeed dongle**, Synapse at **1000 Hz**. Click **Identify**, move the Viper for 3 s. Check it selected the Viper. Start; move in steady circles for the whole test | 1,000 Hz · 20 s · warm-up 2 s | Copy results |
 | **T2** | Same mouse. Start, then move **only right** in slow strokes (lift and return). Repeat with only left, only toward you, only away | 1,000 Hz · 10 s each | Copy results ×4 (or the Σdx/Σdy lines) |
 | **T3** | Start and **don't touch** the mouse | 1,000 Hz · 10 s | Copy results |
@@ -27,6 +27,8 @@ it back into the chat with the test ID. It takes about 20 minutes in total.
 | **T11** | With the Viper selected, record 10 s and press each button once, slowly: left, right, middle, back, forward. Then scroll 5 notches up and 5 down | Not stated · 20 s | Copy results |
 | **T12** | Start/stop 10 short (5 s) sessions in a row, then open Task Manager → Details and note MouseScope's (python.exe) memory | 5 s | The memory figure + Diagnostics |
 | **T13** | Repeat T1 with **Live charts** unticked | 1,000 Hz · 20 s | Copy results |
+| **T14** | **CPI** tab: set your Synapse CPI, 20 cm, X axis. Do 5 trials along a ruler, then 5 on the Y axis | — | Copy results (includes the trials) |
+| **T15** | **Buttons** tab: record 20 s and click left 10 times *slowly*, one at a time | Not stated · 20 s | Screenshot of the Buttons tab |
 
 **What I'm looking for (no need to judge this yourself):**
 - T1: does capture work at all, and what share of records get their own timestamp?

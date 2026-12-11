@@ -52,6 +52,8 @@ class MockCapture(CaptureBase):
         due = time.perf_counter_ns() + nominal_ns
         phase = 0.0
         next_gap = time.perf_counter_ns() + self.gap_every_s * 1e9
+        count = 0
+        per_s = int(self.rate_hz)
         while not self._stop.is_set():
             time.sleep(0.0005)
             now = time.perf_counter_ns()
@@ -60,7 +62,16 @@ class MockCapture(CaptureBase):
                 phase += 2 * math.pi / (self.rate_hz * 0.8)          # one circle every 0.8 s
                 dx = int(round(6 * math.cos(phase) + rng.gauss(0, 0.6)))
                 dy = int(round(6 * math.sin(phase) + rng.gauss(0, 0.6)))
-                chunk.append(records.pack_mouse_record(MOCK_HANDLE, dx, dy))
+                count += 1
+                k = count % (2 * per_s)                  # every 2 s: a left click (about 90 ms) and one wheel notch down
+                btn, wheel = 0, 0
+                if k == per_s // 2:
+                    btn = 0x0001
+                elif k == per_s // 2 + max(1, per_s * 9 // 100):
+                    btn = 0x0002
+                elif k == per_s + per_s // 3:
+                    btn, wheel = records.RI_MOUSE_WHEEL, -120
+                chunk.append(records.pack_mouse_record(MOCK_HANDLE, dx, dy, button_flags=btn, button_data=wheel))
                 due += nominal_ns * (1 + rng.gauss(0, self.jitter))
                 if due > next_gap:                                     # a deliberate 12 ms gap
                     due += 12e6

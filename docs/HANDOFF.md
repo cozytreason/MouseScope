@@ -1,9 +1,9 @@
 # HANDOFF
 
-- **Version:** 0.1.0 (Phase 1 build, **not yet validated on hardware**)
+- **Version:** 0.2.0 (Phase 1 build + early versions of the Timing, Motion, CPI and Buttons tabs; **capture not yet validated on hardware**)
 - **Approved phase:** Phase 1 (owner, 2026-12-11), with the owner's change: build a desktop UI now instead of a console tool.
 - **Last completed phase:** Phase 0 (tag `phase0-complete`). **Do not tag `phase1-complete`** until the owner's tests in PHASE1_HARDWARE_TESTS.md pass.
-- **Project location:** owner keeps it at `D:\Github\MouseScope`, added through GitHub Desktop. Built in a cloud workspace and delivered as a zip; the owner's PC wasn't reachable.
+- **Project location:** owner keeps it at `D:\Github\MouseScope`. Owner asked (2026-12-12) to drop GitHub publishing and focus on building the app. Delivered as zips from a cloud workspace.
 - **Implemented:**
   - Raw Input capture (`acquisition/windows_raw_input.py`): its own thread and hidden window; mouse usage only; `RIDEV_INPUTSINK | RIDEV_DEVNOTIFY`; wait → `perf_counter_ns` → `GetRawInputBuffer` drain + `WM_INPUT` fallback; records from one wake-up share its timestamp.
   - Parser (`acquisition/records.py`): 48-byte x64 RAWINPUT → 32-byte event records; signed wheel; device filtering; unidentified (hDevice 0) excluded.
@@ -12,7 +12,9 @@
   - Session and statistics (`core/session.py`, `analysis/stats.py`): whole-window and active-motion rate, individual-only intervals, histogram with outside counts, per-metric quality, Markdown report, CSV export.
   - Desktop app (`ui/app.py`, PySide6 + pyqtgraph): Overview (mockup layout) and Diagnostics; Timing/Motion/CPI/Buttons tabs shown disabled as "Planned"; Identify; focus-loss tracking; Copy results; Export CSV; Live charts toggle.
 - **Timestamp semantics:** MEASUREMENT_METHODS §2.5. The point is "immediately after the capture thread wakes". Batch-of-1 = individual.
-- **Automated tests:** 20 pytest tests pass (Linux, Python 3.13): layout, signed fields, filtering, slow path, statistics vs hand-computed values, quality rules, warm-up, focus loss, report/CSV, mock pipeline, Identify, ID parsing and classification. UI exercised headless with the simulated mouse (screenshots checked).
+- **Added in 0.2.0:** Timing tab (full interval statistics, interval-over-time plot, records-per-wake-up chart, longest gaps), Motion tab (trajectory, net/path counts, optional CPI-based estimate, 20 ms movement rate), CPI tab (guided ruler trials, axis-only net counts, sideways check, invalid/excluded trials kept, sample SD, ruler uncertainty), Buttons tab (button state, press/release pairing, observed hold times, re-press flags, wheel direction/opposite records, transition log). Better device labels (built-in devices, multi-interface hint). The simulated mouse now also clicks and scrolls.
+- **T0 result (owner, 2026-12-12):** Windows parts load; QPC 10 MHz; record size 48; Razer devices each expose MI_00 and MI_01 COL02. See COMPATIBILITY.md.
+- **Automated tests:** 29 pytest tests pass (Linux, Python 3.13): layout, signed fields, filtering, slow path, statistics vs hand-computed values, quality rules, warm-up, focus loss, report/CSV, mock pipeline, Identify, ID parsing and classification. UI exercised headless with the simulated mouse (screenshots checked).
 - **Not verified (needs Windows):** every Win32 call in `windows_raw_input.py` and `device_discovery.py`; INPUTSINK behaviour; that a hidden window in the foreground process gets full-rate input; Qt not registering its own mouse Raw Input; `run.bat`.
 - **Hardware results:** none yet. Owner's mice: Viper V3 Pro SE (1532:00DE cable, 1532:00DF HyperSpeed dongle, owner confirms 1 kHz max; 8 kHz needs a separate HyperPolling dongle), Naga V2 HyperSpeed (1532:00B4; Bluetooth).
 - **Performance:** none measured.

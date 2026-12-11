@@ -53,6 +53,13 @@ QCheckBox {{ color: {MUTED}; font-size: 12px; }}
 QPlainTextEdit {{ background: {CARD}; border: 1px solid {GRID}; border-radius: 10px; padding: 8px;
     font-family: "Cascadia Mono", "Consolas", monospace; font-size: 12px; }}
 QScrollArea {{ border: none; }}
+QTableWidget {{ background: {CARD}; border: 1px solid {GRID}; border-radius: 10px; font-size: 12px;
+    selection-background-color: {SURFACE}; selection-color: {TEXT}; }}
+QHeaderView::section {{ background: {CARD}; color: {MUTED}; border: none; border-bottom: 1px solid {GRID};
+    padding: 5px 4px; font-size: 11px; font-weight: 600; }}
+QSpinBox, QDoubleSpinBox {{ background: {BG}; border: 1px solid {GRID}; border-radius: 8px; padding: 6px 8px;
+    font-weight: 600; }}
+QSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {{ width: 16px; border: none; }}
 QScrollBar:vertical {{ background: {BG}; width: 8px; }}
 QScrollBar::handle:vertical {{ background: {GRID}; border-radius: 4px; min-height: 30px; }}
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{ height: 0; }}

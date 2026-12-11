@@ -92,3 +92,16 @@ def test_device_id_parsing_and_classification():
     assert classify(unknown, ["HID\\VID_046D&PID_C077\\6&1", "USB\\VID_046D&PID_C077\\5&2"], 0x046D, 0xC077)[0] \
         .startswith("USB (cable or wireless receiver")
     assert classify(r"\\?\Root#RDP_MOU#0000#{x}", [], None, None)[0] == "Virtual"
+
+
+def test_owner_pc_devices_from_t0():
+    """Paths reported by the owner's Windows PC (T0, 2026-12-12)."""
+    from mousescope.acquisition.device_discovery import _name_for
+    viper = r"\\?\HID#VID_1532&PID_00DF&MI_01&Col02#8&6bf31eb&0&0001#{378de44c-56ef-11d1-bc8c-00a0c91405dd}"
+    vid, pid, iface = parse_ids(viper)
+    assert (vid, pid, iface) == (0x1532, 0x00DF, "MI_01 COL02")
+    pad = r"\\?\HID#FTCS0038&Col01#4&396700d9&1&0000#{378de44c-56ef-11d1-bc8c-00a0c91405dd}"
+    vid, pid, iface = parse_ids(pad)
+    assert vid is None and iface == "COL01"
+    assert classify(pad, [], None, None)[0] == "Internal (not USB or Bluetooth)"
+    assert _name_for(None, None, [], pad).startswith("Built-in pointing device FTCS0038")
