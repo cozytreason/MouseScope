@@ -1,0 +1,40 @@
+name: Bug report
+description: Something in MouseScope isn't working right
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Select the mouse\n2. Start a 20 s test at 1,000 Hz\n3. ..."
+  - type: input
+    id: version
+    attributes:
+      label: MouseScope version
+      description: Shown at the bottom left of the window, e.g. 0.3.0
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2
+  - type: textarea
+    id: report
+    attributes:
+      label: Session report and diagnostics
+      description: Press **Copy results** after a test and paste it here. The **Diagnostics** tab's **Copy diagnostics** helps too. Device paths are included; remove anything you'd rather not share.
+      render: text
+  - type: textarea
+    id: crash
+    attributes:
+      label: Crash log
+      description: If MouseScope showed an error, paste `%LOCALAPPDATA%\MouseScope\crash.log`.
+      render: text

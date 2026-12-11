@@ -1,14 +1,24 @@
 # Changelog
 
-## 0.3.0 (2026-12-12)
-- **Windows installer and portable download.** GitHub builds `MouseScope-Setup.exe` (installs for your user,
-  no admin rights, Start-menu shortcut, uninstaller) and `MouseScope-portable.zip` whenever a version tag is
-  pushed. Same process as BatteryBar.
-- App icon.
-- Unexpected errors are saved to `%LOCALAPPDATA%\MouseScope\crash.log` and shown in a message, since the
-  installed app has no console window.
-- `--smoke-test` option: a 5-second run with the simulated mouse, used by the build to check the packaged
-  app starts and works.
+## 0.3.1 (2026-12-12)
+
+First installer release (0.3.0 was tagged before the build was set up, so it has no download).
+
+## 0.3.0 (2026-12-12, not released)
+- **Windows installer and portable download**, built by GitHub Actions whenever a version tag is pushed
+  (same process as BatteryBar):
+  - `MouseScope-Setup.exe`: installs for your user (no admin rights), with a **MouseScope Start-menu folder**
+    (MouseScope, MouseScope on GitHub, Uninstall MouseScope), an optional desktop shortcut, a licence page,
+    and full details in Windows **Apps & Features**.
+  - `MouseScope-portable.zip`: unzip and run, nothing installed.
+- New **app icon** (all Windows sizes) and installer artwork; MouseScope gets its own taskbar entry.
+- **About** window (version, licence, links, data folder).
+- Only one copy runs at a time; opening it again brings the existing window to the front.
+- Remembers the window size and position, the last mouse, and your test settings.
+- Unexpected errors are saved to `%LOCALAPPDATA%\MouseScope\crash.log` and shown in a message.
+- `run_app.bat` runs from source without a console window; `run.bat` keeps one for error messages.
+- Repository: README with banner and screenshots, CONTRIBUTING, SECURITY, issue and pull-request templates.
+- The build checks the packaged app actually starts (`--smoke-test`) and that the tag matches the app version.
 
 ## 0.2.3 (2026-12-12)
 - Reports and Diagnostics now break down records from other devices (records, movement, Σdx/Σdy per device).

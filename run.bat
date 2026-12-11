@@ -1,5 +1,5 @@
 @echo off
-REM Run MouseScope from source.
+REM Run MouseScope from source with a console window (shows error messages). For no console, use run_app.bat.
 REM First run creates a private Python environment in .venv and installs what it needs (about 1-2 minutes).
 cd /d "%~dp0"
 where py >nul 2>nul && (set PY=py -3) || (set PY=python)

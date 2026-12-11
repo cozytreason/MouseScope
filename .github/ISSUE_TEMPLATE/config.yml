@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How MouseScope measures (and what it can't)
+    url: https://github.com/cozytreason/MouseScope/blob/main/docs/MEASUREMENT_METHODS.md
+    about: Read this if a number looks wrong. Many surprises are explained here.

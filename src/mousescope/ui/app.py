@@ -16,8 +16,8 @@ from typing import Optional
 
 import numpy as np
 import pyqtgraph as pg
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
-from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPen, QPixmap
+from PySide6.QtCore import QSettings, Qt, QTimer
+from PySide6.QtGui import QAction, QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QCheckBox, QComboBox, QFileDialog,
                                QGridLayout, QHBoxLayout, QLabel, QMainWindow, QMessageBox,
                                QPlainTextEdit, QPushButton, QScrollArea, QStackedWidget, QVBoxLayout,
@@ -43,25 +43,25 @@ def perf() -> int:
 
 
 def app_icon(size: int = 64) -> QIcon:
-    pm = QPixmap(size, size)
-    pm.fill(Qt.transparent)
-    p = QPainter(pm)
-    p.setRenderHint(QPainter.Antialiasing)
-    p.setBrush(QColor(T.SURFACE))
-    p.setPen(Qt.NoPen)
-    p.drawRoundedRect(QRectF(0, 0, size, size), size * 0.22, size * 0.22)
-    pen = QPen(QColor(T.ACCENT), size * 0.06)
-    p.setPen(pen)
-    p.setBrush(Qt.NoBrush)
-    body = QRectF(size * 0.32, size * 0.2, size * 0.36, size * 0.6)
-    p.drawRoundedRect(body, size * 0.18, size * 0.18)
-    p.drawLine(QPointF(size * 0.5, size * 0.22), QPointF(size * 0.5, size * 0.4))
-    p.end()
+    """MouseScope's icon (assets/mousescope.ico, drawn by scripts/make_icons.py)."""
+    ico = asset_path("mousescope.ico")
+    if os.path.exists(ico):
+        return QIcon(ico)
+    pm = QPixmap(size, size)          # fallback if the asset is missing
+    pm.fill(QColor(T.SURFACE))
     return QIcon(pm)
+
+
+def app_pixmap(size: int) -> QPixmap:
+    png = asset_path("mousescope.png")
+    if os.path.exists(png):
+        return QPixmap(png).scaled(size, size, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+    return app_icon(size).pixmap(size, size)
 
 
 from .widgets import ChartCard, StatCard, label  # noqa: E402
 from .pages import ButtonsPage, CpiPage, MotionPage, TimingPage  # noqa: E402
+from .desktop import about_html, asset_path, claim_single_instance, set_taskbar_identity  # noqa: E402
 
 
 class MainWindow(QMainWindow):
@@ -77,10 +77,12 @@ class MainWindow(QMainWindow):
         self._tick = 0
         self._wrong_device_warned = False
 
+        self.settings = QSettings("cozytreason", "MouseScope")
         self.setWindowTitle("MouseScope")
         self.setWindowIcon(app_icon())
-        self.resize(520, 920)
+        self.resize(540, 920)
         self._build()
+        self.restore_choices()
         self.refresh_devices()
         self.timer = QTimer(self)
         self.timer.setInterval(50)
@@ -97,7 +99,7 @@ class MainWindow(QMainWindow):
 
         head = QHBoxLayout()
         icon = QLabel()
-        icon.setPixmap(app_icon(40).pixmap(40, 40))
+        icon.setPixmap(app_pixmap(40))
         head.addWidget(icon)
         tbox = QVBoxLayout()
         tbox.setSpacing(0)
@@ -107,6 +109,10 @@ class MainWindow(QMainWindow):
         head.addStretch(1)
         self.status = label("● Idle", "caption")
         head.addWidget(self.status)
+        about = QPushButton("About")
+        about.setToolTip("Version, licence and links")
+        about.clicked.connect(self.show_about)
+        head.addWidget(about)
         outer.addLayout(head)
 
         tabs = QHBoxLayout()
@@ -290,9 +296,10 @@ class MainWindow(QMainWindow):
         for d in self.devices:
             self.device_box.addItem(d.label, d.handle)
         idx = 0
-        if current:
+        want = current.stable_key if current else getattr(self, "_remembered_device", None)
+        if want:
             for i, d in enumerate(self.devices):
-                if d.stable_key == current.stable_key:
+                if d.stable_key == want:
                     idx = i
         self.device_box.setCurrentIndex(idx)
         self.device_box.blockSignals(False)
@@ -392,6 +399,7 @@ class MainWindow(QMainWindow):
                             warmup_s=0.0 if cpi else float(self.warm_box.currentData()),
                             backend=self.capture.backend_name, simulated=d.simulated, purpose=purpose)
         self.session = Session(cfg)
+        self.save_choices()
         self._wrong_device_warned = False
         self.session.t_start_ns = perf()
         if QApplication.applicationState() != Qt.ApplicationActive:
@@ -694,7 +702,43 @@ class MainWindow(QMainWindow):
             f.write(self.session.report_text(s, self.last_counters, self.env, self.device_names()))
         QMessageBox.information(self, "MouseScope", f"Saved {n:,} records and a summary next to it.")
 
+    def show_about(self) -> None:
+        from .app import log_dir
+        box = QMessageBox(self)
+        box.setWindowTitle("About MouseScope")
+        box.setIconPixmap(app_pixmap(64))
+        box.setTextFormat(Qt.RichText)
+        box.setText(about_html(log_dir()))
+        box.exec()
+
+    def restore_choices(self) -> None:
+        st = self.settings
+        geo = st.value("window/geometry")
+        if geo is not None:
+            self.restoreGeometry(geo)
+        for box, key, values in ((self.rate_box, "test/rate", RATES), (self.dur_box, "test/duration", DURATIONS),
+                                 (self.warm_box, "test/warmup", WARMUPS)):
+            v = st.value(key)
+            if v is not None:
+                v = None if v in ("", "None") else int(float(v))
+                if v in values:
+                    box.setCurrentIndex(values.index(v))
+        self.live_box.setChecked(str(st.value("test/live_charts", "false")).lower() == "true")
+        self._remembered_device = st.value("test/device_key")
+
+    def save_choices(self) -> None:
+        st = self.settings
+        st.setValue("window/geometry", self.saveGeometry())
+        st.setValue("test/rate", str(self.rate_box.currentData()))
+        st.setValue("test/duration", str(self.dur_box.currentData()))
+        st.setValue("test/warmup", str(self.warm_box.currentData()))
+        st.setValue("test/live_charts", "true" if self.live_box.isChecked() else "false")
+        d = self.selected_device()
+        if d and not d.simulated:
+            st.setValue("test/device_key", d.stable_key)
+
     def closeEvent(self, event) -> None:
+        self.save_choices()
         if self.capture:
             self.capture.stop()
         super().closeEvent(event)
@@ -758,7 +802,12 @@ def main() -> int:
     # Affects only this Python process.
     sys.setswitchinterval(0.001)
     install_crash_handler()
+    set_taskbar_identity()
+    smoke = "--smoke-test" in sys.argv
+    if not smoke and not claim_single_instance():
+        return 0          # already running: the existing window was brought to the front
     app = QApplication(sys.argv)
+    app.setWindowIcon(app_icon())
     app.setApplicationName("MouseScope")
     pg.setConfigOptions(antialias=False)   # cheaper redraws while capturing (owner test T13)
     env = environment.collect()
@@ -767,7 +816,7 @@ def main() -> int:
         return 1
     w = MainWindow(env)
     w.show()
-    if "--smoke-test" in sys.argv:
+    if smoke:
         run_smoke_test(app, w)
     return app.exec()
 

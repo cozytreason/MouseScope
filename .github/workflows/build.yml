@@ -19,6 +19,15 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt pyinstaller pytest
+      - name: Read the app version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = python -c "import sys; sys.path.insert(0, 'src'); import mousescope; print(mousescope.__version__)"
+          "version=$v" >> $env:GITHUB_OUTPUT
+          if ("${{ github.ref_type }}" -eq "tag" -and "${{ github.ref_name }}" -ne "v$v") {
+            throw "Tag ${{ github.ref_name }} doesn't match the app version $v (src/mousescope/__init__.py). Use tag v$v."
+          }
       - name: Test
         run: python -m pytest -q
       - name: Build exe
@@ -32,9 +41,12 @@ jobs:
       - name: Build installer
         run: |
           choco install innosetup -y --no-progress
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q installer\MouseScope.iss
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Q /DAppVersion=${{ steps.ver.outputs.version }} installer\MouseScope.iss
       - name: Zip portable build
-        run: Compress-Archive -Path dist/MouseScope/* -DestinationPath dist/MouseScope-portable.zip
+        run: |
+          Copy-Item LICENSE dist/MouseScope/LICENSE.txt
+          Copy-Item THIRD-PARTY-NOTICES.md dist/MouseScope/THIRD-PARTY-NOTICES.txt
+          Compress-Archive -Path dist/MouseScope/* -DestinationPath dist/MouseScope-portable.zip
       - uses: actions/upload-artifact@v4
         with:
           name: MouseScope

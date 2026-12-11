@@ -1,0 +1,41 @@
+name: Mouse report
+description: Share how MouseScope measures your mouse, good or bad
+labels: [device]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Mouse model
+      placeholder: Logitech G Pro X Superlight 2
+    validations:
+      required: true
+  - type: checkboxes
+    id: modes
+    attributes:
+      label: Connections you tested
+      options:
+        - label: 2.4 GHz dongle / receiver
+        - label: USB cable
+        - label: Bluetooth
+  - type: input
+    id: rates
+    attributes:
+      label: Polling rates you tested (from the mouse's software)
+      placeholder: 125, 500, 1000, 4000 Hz
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Detected and measured as expected
+        - Measured, but the rate or timing looks wrong
+        - Detected, but no records arrive (even with Identify)
+        - Not in the device list
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Session report
+      description: Press **Copy results** after a 20 s test (moving in circles, no clicking, MouseScope in front) and paste it here.
+      render: text
