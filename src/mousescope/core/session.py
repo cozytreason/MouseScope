@@ -77,6 +77,26 @@ class Session:
                 lost += 1
         return lost + (0 if active else 1)
 
+    def focus_split(self, t_ns: np.ndarray, t0: int, t1: int) -> dict:
+        """Records and time while MouseScope was in front vs in the background."""
+        bounds, active = [], True
+        for t, a in sorted(self.focus_events):
+            if t <= t0:
+                active = a
+        cur, state = t0, active
+        for t, a in sorted(self.focus_events):
+            if t0 < t < t1 and a != state:
+                bounds.append((cur, t, state))
+                cur, state = t, a
+        bounds.append((cur, t1, state))
+        out = {True: [0, 0], False: [0, 0]}
+        for a, b, st in bounds:
+            out[st][0] += int(((t_ns >= a) & (t_ns < b)).sum())
+            out[st][1] += b - a
+        rate = lambda n, d: n / (d / 1e9) if d > 0 else None  # noqa: E731
+        return {"focused_s": out[True][1] / 1e9, "focused_rate": rate(*out[True]),
+                "background_s": out[False][1] / 1e9, "background_rate": rate(*out[False])}
+
     def summary(self, now_ns: int, counters=None) -> dict:
         ev = self.events()
         t0, t1 = self.analysis_start_ns, self.end_ns(now_ns)
@@ -119,6 +139,7 @@ class Session:
             "device_removed": bool(counters.device_removed) if counters else False,
             "app_dropped": int(counters.app_dropped_records) if counters else 0,
         }
+        s["focus_split"] = self.focus_split(sel["t_ns"], t0, t1)
         s["quality"] = stats.assess_quality(s)
         s["_iv_ns"] = iv
         s["_sel"] = sel
@@ -151,6 +172,13 @@ class Session:
             f"— quality: {q['rate'][0]}{': ' + '; '.join(q['rate'][1]) if q['rate'][1] else ''}",
             f"- Active-motion: {fmt(s['active_rate_hz'], '{:,.1f} Hz')} over {s['active_coverage']:.0%} of the window",
             f"- Movement records: {s['n_movement']:,}; absolute-coordinate records: {s['n_absolute']}",
+        ]
+        fs = s["focus_split"]
+        if fs["background_s"] > 0:
+            lines.append(f"- While MouseScope was in front: {fmt(fs['focused_rate'], '{:,.1f} Hz')} over "
+                         f"{fs['focused_s']:.1f} s · in the background: {fmt(fs['background_rate'], '{:,.1f} Hz')} over "
+                         f"{fs['background_s']:.1f} s (Windows 11 limits background raw mouse input)")
+        lines += [
             "",
             "### Observed delivery intervals (software timestamps, not USB timing)",
             f"- Records with individual timestamps: {s['individual_share']:.1%}; intervals used: {s['n_intervals']:,} "

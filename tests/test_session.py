@@ -105,3 +105,15 @@ def test_owner_pc_devices_from_t0():
     assert vid is None and iface == "COL01"
     assert classify(pad, [], None, None)[0] == "Internal (not USB or Bluetooth)"
     assert _name_for(None, None, [], pad).startswith("Built-in pointing device FTCS0038")
+
+
+def test_focus_split_matches_owner_t5_shape():
+    """1 kHz in front for 10 s, then 125 Hz in the background for 10 s."""
+    s = _session(warmup=0)
+    t = np.concatenate([np.arange(0, 10_000_000_000, 1_000_000), np.arange(10_000_000_000, 20_000_000_000, 8_000_000)])
+    s.add([_events(t)])
+    s.focus(10_000_000_000, False)
+    s.stop(20_000_000_000)
+    fs = s.summary(20_000_000_000)["focus_split"]
+    assert abs(fs["focused_rate"] - 1000) < 1 and abs(fs["background_rate"] - 125) < 1
+    assert abs(fs["focused_s"] - 10) < 1e-6 and abs(fs["background_s"] - 10) < 1e-6

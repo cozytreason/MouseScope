@@ -464,8 +464,8 @@ class MainWindow(QMainWindow):
         if cfg.duration_s and now - self.session.t_start_ns >= (cfg.duration_s + cfg.warmup_s) * 1e9:
             self.stop_recording("Complete")
             return
-        if self._tick % 4 == 0:
-            self.update_views()
+        if self._tick % 4 == 0:              # numbers 5x a second, charts 2x a second while recording
+            self.update_views(charts=self._tick % 10 == 0)
         if self._tick % 20 == 0:
             self.update_diagnostics()
 
@@ -479,7 +479,7 @@ class MainWindow(QMainWindow):
                 self.alert.show()
 
     # ------------------------------------------------------------------ views
-    def update_views(self, force: bool = False) -> None:
+    def update_views(self, force: bool = False, charts: bool = True) -> None:
         s = self.session
         if not s:
             return
@@ -522,13 +522,17 @@ class MainWindow(QMainWindow):
             return (f'<span style="color:{T.TONE[cls]}">{T.SYMBOL[cls]} {name}: {cls}</span>'
                     + (f' <span style="color:{T.MUTED}">({"; ".join(reasons)})</span>' if reasons else ""))
         if not in_warmup:
-            self.quality.setText(qtext("Event rate", "rate") + "<br>" + qtext("Intervals", "intervals"))
+            fs = summ["focus_split"]
+            bg = (f'<br><span style="color:{T.WARN}">In front: {fs["focused_rate"] or 0:,.0f} records/s over '
+                  f'{fs["focused_s"]:.1f} s · in background: {fs["background_rate"] or 0:,.0f} records/s over '
+                  f'{fs["background_s"]:.1f} s</span>') if fs["background_s"] > 0 else ""
+            self.quality.setText(qtext("Event rate", "rate") + "<br>" + qtext("Intervals", "intervals") + bg)
         else:
             self.quality.setText("")
 
         if recording and s.config.purpose == "cpi":
             self.cpi_page.live_update(summ)
-        if not (self.live_box.isChecked() or force or not recording):
+        if not force and recording and (not charts or not self.live_box.isChecked()):
             return
         cur = self.stack.currentIndex()
         if cur in self.pages and recording:
@@ -682,7 +686,7 @@ def main() -> int:
     sys.setswitchinterval(0.001)
     app = QApplication(sys.argv)
     app.setApplicationName("MouseScope")
-    pg.setConfigOptions(antialias=True)
+    pg.setConfigOptions(antialias=False)   # cheaper redraws while capturing (owner test T13)
     env = environment.collect()
     if sys.platform == "win32" and not env["is_64bit"]:
         QMessageBox.critical(None, "MouseScope", "MouseScope needs 64-bit Python.")

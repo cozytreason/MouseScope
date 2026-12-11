@@ -26,7 +26,23 @@ until a HyperPolling dongle is available. Buying one requires the owner's approv
 - Raw Input lists **two mouse interfaces per Razer device**: `MI_00` (5 buttons) and `MI_01 COL02` (6 buttons), sharing one ContainerId.
   Which one carries movement is not yet confirmed (expected: MI_00). Identify settles it.
 - Also listed: the AULA HERO 68 HE keyboard's mouse collection (372E:103E MI_01 COL04) and a built-in FTCS0038 pointing device (touchpad).
-- No capture run yet (T1 onward pending).
+
+## Physical results: Viper V3 Pro SE, HyperSpeed dongle (2026-12-12, MouseScope 0.2.0)
+
+All runs: interface MI_00, 20 s analysed after 2 s warm-up, continuous circles, no MouseScope-dropped records,
+no records from the second interface (MI_01 COL02), so movement arrives on MI_00.
+
+| Run | Configured | Observed rate | Median interval | Individual timestamps | Intervals > 4× nominal | Notes |
+|---|---|---|---|---|---|---|
+| T1a | 1,000 Hz | 988.6 Hz | 1,000.1 µs | 92.9% | 24 | Live charts on; owner clicking left button throughout |
+| T13a | 1,000 Hz | 630.4 Hz | 1,001.8 µs | 98.5% | 470 | Charts off; owner pressing all 5 buttons, movement uneven. Lower rate = less movement, not capture |
+| **T13b** | 1,000 Hz | **998.2 Hz** | **999.8 µs** | **98.8%** | 3 | Charts off, no clicks: clean baseline. SD 124 µs, P99 1,203 µs |
+| **T4** | 500 Hz | **499.6 Hz** | **2,000.2 µs** | 100% | 1 | Charts on, no clicks |
+| **T5** | 1,000 Hz | 594.0 Hz (blended) | 1,001.8 µs | 97.6% | 1,066 | Alt+Tab away after about 10 s: P95 8,000.7 µs, so about 125 Hz while in background. Confirms Windows 11 background throttling on this PC; app flagged Limited correctly |
+
+Findings: (1) capture is accurate in the foreground at 500 and 1,000 Hz; (2) live chart redraws caused about 6% of records
+to share timestamps (fixed in 0.2.1: charts redraw at 2 Hz, no antialiasing); (3) background throttle is about 125 Hz,
+as Microsoft described; (4) clicking while moving lowers the observed rate, so event-rate tests should be done without clicking.
 
 ## Button observability (expected, to verify)
 
