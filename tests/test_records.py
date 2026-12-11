@@ -59,3 +59,11 @@ def test_empty_buffer():
     raw, bad = r.walk_buffer(b"", 0)
     assert len(raw) == 0 and bad == 0
     assert np.dtype(raw.dtype) == r.RAW_DTYPE
+
+
+def test_other_device_breakdown():
+    blob = b"".join([r.pack_mouse_record(10, 1, 0), r.pack_mouse_record(20, 5, -2),
+                     r.pack_mouse_record(20, 0, 0), r.pack_mouse_record(0, 3, 3)])
+    raw, _ = r.walk_buffer(blob, 4)
+    b = r.other_device_breakdown(raw, 10)
+    assert b == {20: (2, 1, 5, -2), 0: (1, 1, 3, 3)}

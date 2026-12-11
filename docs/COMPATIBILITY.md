@@ -49,6 +49,10 @@ no records from the second interface (MI_01 COL02), so movement arrives on MI_00
 | **T9** | not stated | **114.3 Hz** | 8,702.9 µs | 98.9% | — | **Naga on Bluetooth LE (068E:00B5)**: SD 5,059 µs, P95 17.5 ms: slot-like delivery |
 | T10 | 1,000 Hz | 181.0 Hz (60 s) | 999.8 µs | 97.8% | 3 | **FAILED**: dongle unplugged at about 11 s, rate fell to 0, but session was not marked Interrupted. Fixed in 0.2.2 with a once-a-second device-list check; Windows' removal notification needs investigating |
 
+| T10 (0.2.2) | 1,000 Hz | — | — | — | — | **Passed**: interrupted about 1 s after unplug by the device-list check. Windows device notifications received: 0 (root cause open) |
+| T11 | — | — | — | — | — | **Passed**: L/R/M/X1/X2 one press and one release each; vertical wheel 10 records of ±120, sum 0 |
+| CPI pre-trial | 8,000 CPI | 932.1 Hz | 1,000.4 µs | 73.8% | 46 | One A4 long-edge slide (29.7 cm): +89,528 counts → about 7,657 CPI (−4.3%), sideways 3%. **4,882 records from other devices** arrived alongside (source unknown; breakdown added in 0.2.3). Single trial, not conclusive |
+
 Findings: (1) capture is accurate in the foreground at 500 and 1,000 Hz; (2) live chart redraws caused about 6% of records
 to share timestamps (fixed in 0.2.1: charts redraw at 2 Hz, no antialiasing); (3) background throttle is about 125 Hz,
 as Microsoft described; (4) clicking while moving lowers the observed rate, so event-rate tests should be done without clicking.

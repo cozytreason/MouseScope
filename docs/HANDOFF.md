@@ -1,6 +1,6 @@
 # HANDOFF
 
-- **Version:** 0.2.2. Phase 1 capture **validated on the Viper SE dongle at 500/1,000 Hz** (T1, T4, T5, T13: see COMPATIBILITY.md). Also passed: T2, T3, T6, T7 (cable), T8 (Naga receiver), T9 (Naga Bluetooth). **T10 failed on 0.2.1** (unplug not detected), fix in 0.2.2 awaiting retest. Remaining: T10 retest, T11, T12, T14, T15.
+- **Version:** 0.2.3. Phase 1 capture **validated on the Viper SE dongle at 500/1,000 Hz** (T1, T4, T5, T13: see COMPATIBILITY.md). Also passed: T2, T3, T6, T7 (cable), T8 (Naga receiver), T9 (Naga Bluetooth). **T10 failed on 0.2.1** (unplug not detected), fix in 0.2.2 awaiting retest. Remaining: T10 retest, T11, T12, T14, T15.
 - **Approved phase:** Phase 1 (owner, 2026-12-11), with the owner's change: build a desktop UI now instead of a console tool.
 - **Last completed phase:** Phase 0 (tag `phase0-complete`). **Do not tag `phase1-complete`** until the owner's tests in PHASE1_HARDWARE_TESTS.md pass.
 - **Project location:** owner keeps it at `D:\Github\MouseScope`. Owner asked (2026-12-12) to drop GitHub publishing and focus on building the app. Delivered as zips from a cloud workspace.
@@ -16,6 +16,8 @@
 - **T0 result (owner, 2026-12-12):** Windows parts load; QPC 10 MHz; record size 48; Razer devices each expose MI_00 and MI_01 COL02. See COMPATIBILITY.md.
 - **0.2.1:** report and Overview split the rate into 'in front' vs 'background' when focus is lost; charts redraw at 2 Hz without antialiasing during capture (T13 showed redraws caused about 6% batching).
 - **0.2.2:** backup removal detection (device-list check every second) and Windows notification count in reports/Diagnostics; Live charts off by default; pauses longer than max(100 ms, 50× nominal) excluded from timing statistics and counted; interval quality Limited when the mouse was still for over 10% of the test; plain "mouse barely moved" message; dropdown labels include the connection; wrong-device warning; Naga Bluetooth (068E:00B5) recognised.
+- **0.2.3:** per-device breakdown of 'other mice' records (records, moving records, Σdx, Σdy) in reports and Diagnostics. Added after a CPI slide at 8,000 CPI showed 4,882 records from other devices arriving alongside the Viper's (0 in all earlier tests).
+- **T10 retest passed on 0.2.2** (stopped about 1 s after unplug, via the device-list check; Windows notifications received: 0). **T11 passed** (1 press/1 release per button; wheel ±120 ×5 each way).
 - **Open question:** why the Windows WM_INPUT_DEVICE_CHANGE removal notice didn't stop the T10 session. Diagnostics now lists the notifications received; check it after the T10 retest.
 - **Automated tests:** 33 pytest tests pass (Linux, Python 3.13): layout, signed fields, filtering, slow path, statistics vs hand-computed values, quality rules, warm-up, focus loss, report/CSV, mock pipeline, Identify, ID parsing and classification. UI exercised headless with the simulated mouse (screenshots checked).
 - **Not verified (needs Windows):** every Win32 call in `windows_raw_input.py` and `device_discovery.py`; INPUTSINK behaviour; that a hidden window in the foreground process gets full-rate input; Qt not registering its own mouse Raw Input; `run.bat`.

@@ -116,6 +116,17 @@ def to_events(raw: np.ndarray, t_ns: int, batch_id: int, batch_n: int, path: int
     return ev, int(len(raw) - len(sel) - n_unident), n_unident
 
 
+def other_device_breakdown(raw: np.ndarray, selected_handle: int) -> dict[int, tuple[int, int, int, int]]:
+    """For records NOT from the selected device: handle -> (records, movement records, sum dx, sum dy)."""
+    other = raw[raw["hDevice"] != np.uint64(selected_handle & 0xFFFFFFFFFFFFFFFF)]
+    out = {}
+    for h in np.unique(other["hDevice"]):
+        sub = other[other["hDevice"] == h]
+        mv = (sub["lLastX"] != 0) | (sub["lLastY"] != 0)
+        out[int(h)] = (int(len(sub)), int(mv.sum()), int(sub["lLastX"].sum()), int(sub["lLastY"].sum()))
+    return out
+
+
 def movement_counts_by_handle(raw: np.ndarray) -> dict[int, int]:
     """Movement-containing record counts per device handle (used by 'Identify')."""
     moving = raw[(raw["lLastX"] != 0) | (raw["lLastY"] != 0)]

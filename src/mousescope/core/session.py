@@ -149,7 +149,8 @@ class Session:
         return s
 
     # ---- output ----
-    def report_text(self, s: dict, counters, env: dict) -> str:
+    def report_text(self, s: dict, counters, env: dict, names: Optional[dict] = None) -> str:
+        names = names or {}
         c, d = self.config, self.config.device
         fmt = lambda v, f="{:,.1f}": "n/a" if v is None else f.format(v)  # noqa: E731
         q = s["quality"]
@@ -199,6 +200,8 @@ class Session:
             "### Capture health",
             f"- Records seen (all mice): {counters.records_total:,}; this mouse: {counters.records_selected:,}; "
             f"other mice: {counters.records_other_device:,}; unidentified: {counters.records_unidentified:,}",
+        ] + [f"  - other device {h:#x}{' (' + names.get(h, '') + ')' if names.get(h) else ''}: {v[0]:,} records, "
+             f"{v[1]:,} with movement, Σdx {v[2]:+,}, Σdy {v[3]:+,}" for h, v in sorted(counters.other_devices.items())] + [
             f"- Wake-ups with input: {counters.wakes_with_input:,}; largest batch: {counters.max_batch}; "
             f"batch sizes: {dict(sorted(counters.batch_sizes.items())[:8])}",
             f"- MouseScope-dropped records: {counters.app_dropped_records}; read errors: {counters.read_errors}; "

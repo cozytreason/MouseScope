@@ -36,12 +36,14 @@ class CaptureCounters:
     max_batch: int = 0
     last_error: str = ""
     identify_counts: dict = field(default_factory=dict)    # handle -> movement records (Identify mode)
+    other_devices: dict = field(default_factory=dict)      # handle -> [records, movement records, sum dx, sum dy]
 
     def copy(self) -> "CaptureCounters":
         c = CaptureCounters(**{k: getattr(self, k) for k in self.__dataclass_fields__})
         c.device_events = list(self.device_events)
         c.batch_sizes = dict(self.batch_sizes)
         c.identify_counts = dict(self.identify_counts)
+        c.other_devices = {k: list(v) for k, v in self.other_devices.items()}
         return c
 
 
@@ -108,11 +110,18 @@ class CaptureBase:
                     c.identify_counts[h] = c.identify_counts.get(h, 0) + k
             return
         ev, n_other, n_unident = records.to_events(raw, t_ns, self._batch_id, n, path, self._selected)
+        breakdown = records.other_device_breakdown(raw, self._selected) if (n_other or n_unident) else {}
         with self._lock:
             c.wakes_with_input += 1
             c.records_total += n
             c.records_other_device += n_other
             c.records_unidentified += n_unident
+            for h, (k, mv, sx, sy) in breakdown.items():
+                acc = c.other_devices.setdefault(h, [0, 0, 0, 0])
+                acc[0] += k
+                acc[1] += mv
+                acc[2] += sx
+                acc[3] += sy
             c.malformed_blocks += malformed
             if path == records.PATH_MESSAGE:
                 c.message_path_records += n

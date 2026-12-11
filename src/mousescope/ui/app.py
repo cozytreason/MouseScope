@@ -297,6 +297,9 @@ class MainWindow(QMainWindow):
         self.device_box.blockSignals(False)
         self.on_device_changed()
 
+    def device_names(self) -> dict:
+        return {d.handle: d.label for d in self.devices}
+
     def selected_device(self) -> Optional[dd.MouseDevice]:
         i = self.device_box.currentIndex() if hasattr(self, "device_box") else -1
         return self.devices[i] if 0 <= i < len(self.devices) else None
@@ -638,6 +641,8 @@ class MainWindow(QMainWindow):
                   f"  wake-ups with input: {c.wakes_with_input:,} · largest batch: {c.max_batch} · "
                   f"MouseScope-dropped: {c.app_dropped_records} · read errors: {c.read_errors} · "
                   f"fallback-path records: {c.message_path_records} · malformed blocks: {c.malformed_blocks}",
+                  *[f"  other device {h:#x} ({self.device_names().get(h, 'not in list')}): {v[0]:,} records, "
+                    f"{v[1]:,} moving, Σdx {v[2]:+,}, Σdy {v[3]:+,}" for h, v in sorted(c.other_devices.items())],
                   "  records per wake-up: " + (", ".join(f"{k}: {v:,}" for k, v in sorted(c.batch_sizes.items())[:12])
                                                or "n/a"),
                   f"  device notifications from Windows: {len(c.device_events)}"
@@ -664,7 +669,7 @@ class MainWindow(QMainWindow):
             QMessageBox.information(self, "MouseScope", "Record a session first.")
             return
         s = self.session.summary(perf(), self.last_counters)
-        text = self.session.report_text(s, self.last_counters, self.env)
+        text = self.session.report_text(s, self.last_counters, self.env, self.device_names())
         if self.cpi_page.trials:
             text += "\n\n" + "\n".join(self.cpi_page.report_lines())
         QApplication.clipboard().setText(text)
@@ -685,7 +690,7 @@ class MainWindow(QMainWindow):
         n = self.session.export_csv(path)
         s = self.session.summary(perf(), self.last_counters)
         with open(os.path.splitext(path)[0] + "_summary.md", "w", encoding="utf-8") as f:
-            f.write(self.session.report_text(s, self.last_counters, self.env))
+            f.write(self.session.report_text(s, self.last_counters, self.env, self.device_names()))
         QMessageBox.information(self, "MouseScope", f"Saved {n:,} records and a summary next to it.")
 
     def closeEvent(self, event) -> None:
