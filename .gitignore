@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# MouseScope: never commit personal recordings, logs or device identifiers
+recordings/
+sessions/
+*.msrec
+*.sqlite
+*.db
+logs/
+*.log
+local_device_ids*.txt

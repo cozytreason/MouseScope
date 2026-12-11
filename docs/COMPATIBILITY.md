@@ -1,0 +1,36 @@
+# Compatibility
+
+Nothing here has been verified by MouseScope yet. Phase 1 will update each row with the
+owner's physical results.
+
+## Owner's mice: what is known
+
+| Mouse / mode | USB ID (VID:PID) | Source of ID | Configurable rates (manufacturer/reviews) | MouseScope status |
+|---|---|---|---|---|
+| **Razer Viper V3 Pro SE**, HyperSpeed dongle | 1532:00DF | BatteryBar, verified against Synapse 2026-12-11 | Up to 1,000 Hz with the included HyperSpeed dongle (Razer) | Untested |
+| Razer Viper V3 Pro SE, USB-C cable | 1532:00DE | BatteryBar, verified against Synapse | Standard V3 Pro is 1,000 Hz wired (reviews, Razer support); SE wired not stated by Razer | Untested |
+| Razer Viper V3 Pro SE, HyperPolling dongle | — | — | Up to 8,000 Hz, **dongle sold separately; owner doesn't appear to have one** | Not available |
+| **Razer Naga V2 HyperSpeed**, HyperSpeed receiver | 1532:00B4 | BatteryBar, verified against Synapse | 125 / 500 / 1,000 Hz (TechPowerUp review) | Untested |
+| Razer Naga V2 HyperSpeed, Bluetooth | (Bluetooth HID; shown by name in BatteryBar) | BatteryBar | No official figure. TechPowerUp cites about 133 Hz for its Bluetooth battery-life figure | Untested |
+
+**Important correction to the brief:** the brief names the "Viper V3 Pro", but BatteryBar's
+handoff records the owner's mouse as the **Viper V3 Pro SE**. The SE ships with the 1,000 Hz
+HyperSpeed dongle. **With the current hardware, 2/4/8 kHz physical tests are not possible.**
+High-rate behaviour can only be stress-tested with synthetic data (which is not physical evidence)
+until a HyperPolling dongle is available. Buying one requires the owner's approval.
+
+## Button observability (expected, to verify)
+
+- Standard Raw Input exposes at most 5 buttons + vertical/horizontal wheel.
+- Viper V3 Pro SE: left, right, middle, 2 side buttons (likely all observable as buttons 1–5, unless remapped in Synapse).
+- Naga V2 HyperSpeed: 12-button thumb grid and extra top buttons are normally sent as keyboard keys or
+  on vendor collections. **Not observable** by MouseScope by design (no keyboard capture). Tilt-wheel
+  left/right may appear as horizontal wheel *or* as keys depending on Synapse. To verify.
+
+## Operating systems
+
+| OS | Expectation |
+|---|---|
+| Windows 11 (22H2+ with the July 2023 update or later) | Primary target. Background raw-mouse throttling applies, so tests must run with the capture window in focus |
+| Windows 10 | Secondary. No background throttling reported; otherwise same APIs |
+| Windows on ARM / 32-bit | Not planned. The record layout differs on 32-bit |
