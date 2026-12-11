@@ -106,7 +106,8 @@ class Session:
         absolute = (sel["flags"] & records.MOUSE_MOVE_ABSOLUTE) != 0
         moving = (~absolute) & ((sel["dx"] != 0) | (sel["dy"] != 0))
         act_rate, coverage = stats.active_motion_rate(sel["t_ns"], moving, t0, t1)
-        iv = stats.individual_intervals(sel["t_ns"], sel["batch_n"])
+        nominal_pre = stats.nominal_interval_us(self.config.configured_rate_hz)
+        iv, pauses = stats.split_pauses(stats.individual_intervals(sel["t_ns"], sel["batch_n"]), nominal_pre)
         indiv = float((sel["batch_n"] == 1).mean()) if len(sel) else 0.0
         nominal = stats.nominal_interval_us(self.config.configured_rate_hz)
         gap = stats.longest_delivery_gap_ns(sel["t_ns"])
@@ -123,7 +124,8 @@ class Session:
             "duration_s": dur_ns / 1e9,
             "rate_hz": stats.whole_window_rate(len(sel), dur_ns),
             "active_rate_hz": act_rate, "active_coverage": coverage,
-            "individual_share": indiv, "n_intervals": int(len(iv)),
+            "individual_share": indiv, "n_intervals": int(len(iv)), "pauses": pauses,
+            "pause_threshold_ms": stats.pause_threshold_ns(nominal_pre) / 1e6,
             "intervals": stats.interval_stats(iv),
             "gaps_over_4x": int((iv > stats.GAP_FACTOR * nominal * 1000).sum()) if nominal and len(iv) else 0,
             "longest_gap_us": gap / 1000 if gap is not None else None,
@@ -191,7 +193,8 @@ class Session:
                          f"P99 {fmt(st['p99_us'])} · zero intervals {st['zero_intervals']}")
         lines += [
             f"- Longest gap between deliveries: {fmt(s['longest_gap_us'], '{:,.0f} µs')}; "
-            f"intervals > 4× nominal: {s['gaps_over_4x']}",
+            f"intervals > 4× nominal: {s['gaps_over_4x']}; pauses over {s['pause_threshold_ms']:,.0f} ms "
+            f"(mouse not moving, excluded from timing): {s['pauses']}",
             "",
             "### Capture health",
             f"- Records seen (all mice): {counters.records_total:,}; this mouse: {counters.records_selected:,}; "
@@ -200,7 +203,10 @@ class Session:
             f"batch sizes: {dict(sorted(counters.batch_sizes.items())[:8])}",
             f"- MouseScope-dropped records: {counters.app_dropped_records}; read errors: {counters.read_errors}; "
             f"fallback-path records: {counters.message_path_records}; focus losses: {s['focus_lost']}",
-            f"- Device removed: {'yes' if s['device_removed'] else 'no'}",
+            f"- Device removed: {'yes' if s['device_removed'] else 'no'}"
+            + (f" (detected by {self.notes[-1]})" if s['device_removed'] and self.notes else "")
+            + f"; device notifications from Windows: {len(counters.device_events)} "
+            f"({sum(1 for e in counters.device_events if e[1] == 'removal')} removals)",
             "",
             "### Movement, buttons, wheel (raw counts)",
             f"- Net movement: Σdx = {s['sum_dx']:+,} counts, Σdy = {s['sum_dy']:+,} counts (+x right, +y toward you)",

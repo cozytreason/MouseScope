@@ -24,6 +24,8 @@ KNOWN = {
     (RAZER_VID, 0x00DE): ("Razer Viper V3 Pro SE", "Wired USB (cable)"),
     (RAZER_VID, 0x00DF): ("Razer Viper V3 Pro SE", "Proprietary 2.4 GHz (HyperSpeed dongle)"),
     (RAZER_VID, 0x00B4): ("Razer Naga V2 HyperSpeed", "Proprietary 2.4 GHz (HyperSpeed receiver)"),
+    # Bluetooth LE: 0x068E is Razer's Bluetooth vendor ID. Identified by the owner with Identify (2026-12-12).
+    (0x068E, 0x00B5): ("Razer Naga V2 HyperSpeed", "Bluetooth"),
 }
 
 BT_SERVICE_IDS = ("00001124-0000-1000-8000-00805F9B34FB", "00001812-0000-1000-8000-00805F9B34FB")
@@ -50,8 +52,17 @@ class MouseDevice:
         return f"{self.vid:04X}:{self.pid:04X}" if self.vid is not None and self.pid is not None else "unknown ID"
 
     @property
+    def short_connection(self) -> str:
+        c = self.connection
+        if c.startswith("Wired"):
+            return "Wired USB"
+        if "(" in c and c.startswith("Proprietary"):
+            return c[c.index("(") + 1:].rstrip(")")
+        return c.split(" (")[0]
+
+    @property
     def label(self) -> str:
-        bits = [self.name]
+        bits = [self.name] if self.simulated else [self.name, self.short_connection]
         if self.interface:
             bits.append(self.interface)
         return f"{' · '.join(bits)}  ({self.usb_id})" if not self.simulated else self.name
@@ -98,7 +109,7 @@ def _name_for(vid, pid, ancestors, path: str = "") -> str:
     if vid is not None and (vid, pid) in KNOWN:
         return KNOWN[(vid, pid)][0]
     for _iid, nm in ancestors:
-        if nm and "hid-compliant" not in nm.lower():
+        if nm and "hid-compliant" not in nm.lower() and not nm.lower().startswith("bluetooth le service"):
             return nm
     m = re.match(r"\\\\\?\\HID#([A-Z0-9]+)&", path.upper())
     if vid is None and m:
@@ -187,6 +198,22 @@ def list_mice() -> list[MouseDevice]:
     # Known mice first, then the rest; virtual last.
     out.sort(key=lambda m: (m.connection == "Virtual", (m.vid, m.pid) not in KNOWN, m.name, m.interface or ""))
     return out
+
+
+def present_handles() -> Optional[set[int]]:
+    """Handles of all Raw Input devices right now (cheap; used to notice a removed mouse).
+    None if the list can't be read."""
+    if not IS_WINDOWS:
+        return None
+    size = ctypes.sizeof(RAWINPUTDEVICELIST)
+    count = W.UINT(0)
+    _u32.GetRawInputDeviceList(None, ctypes.byref(count), size)
+    arr = (RAWINPUTDEVICELIST * (count.value + 8))()
+    count.value += 8
+    got = _u32.GetRawInputDeviceList(arr, ctypes.byref(count), size)
+    if got == 0xFFFFFFFF:
+        return None
+    return {int(arr[i].hDevice or 0) for i in range(got)}
 
 
 def simulated_device() -> MouseDevice:

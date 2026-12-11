@@ -117,3 +117,16 @@ def test_focus_split_matches_owner_t5_shape():
     fs = s.summary(20_000_000_000)["focus_split"]
     assert abs(fs["focused_rate"] - 1000) < 1 and abs(fs["background_rate"] - 125) < 1
     assert abs(fs["focused_s"] - 10) < 1e-6 and abs(fs["background_s"] - 10) < 1e-6
+
+
+def test_labels_show_connection_and_naga_bluetooth_is_known():
+    from mousescope.acquisition.device_discovery import KNOWN, MouseDevice, classify, parse_ids
+    bt = r"\\?\HID#{00001812-0000-1000-8000-00805f9b34fb}_Dev_VID&02068e_PID&00b5_REV&0001#9&1&0000#{x}"
+    vid, pid, _ = parse_ids(bt)
+    assert (vid, pid) == (0x068E, 0x00B5) and KNOWN[(vid, pid)][0] == "Razer Naga V2 HyperSpeed"
+    conn, _ = classify(bt, [], vid, pid)
+    d = MouseDevice(1, bt, KNOWN[(vid, pid)][0], conn, vid, pid, "COL01")
+    assert d.label.startswith("Razer Naga V2 HyperSpeed · Bluetooth")
+    wired = MouseDevice(2, "", "Razer Viper V3 Pro SE", "Wired USB (cable)", 0x1532, 0xDE, "MI_00")
+    dongle = MouseDevice(3, "", "Razer Viper V3 Pro SE", "Proprietary 2.4 GHz (HyperSpeed dongle)", 0x1532, 0xDF, "MI_00")
+    assert "Wired USB" in wired.label and "HyperSpeed dongle" in dongle.label

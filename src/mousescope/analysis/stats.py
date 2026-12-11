@@ -67,6 +67,18 @@ def individual_intervals(t_ns: np.ndarray, batch_n: np.ndarray) -> np.ndarray:
     return np.diff(t_ns.astype(np.int64))[pair]
 
 
+def pause_threshold_ns(nominal_us: Optional[float]) -> int:
+    """Intervals longer than this are pauses in movement, not delivery timing: max(100 ms, 50 x nominal)."""
+    return int(max(100_000_000, 50 * nominal_us * 1000 if nominal_us else 0))
+
+
+def split_pauses(iv_ns: np.ndarray, nominal_us: Optional[float]) -> tuple[np.ndarray, int]:
+    """(intervals used for timing statistics, number of pauses excluded and reported separately)."""
+    thr = pause_threshold_ns(nominal_us)
+    keep = iv_ns <= thr
+    return iv_ns[keep], int((~keep).sum())
+
+
 def interval_stats(iv_ns: np.ndarray) -> Optional[dict]:
     n = len(iv_ns)
     if n == 0:
@@ -129,9 +141,11 @@ def assess_quality(s: dict) -> dict:
         soft.append("stopped before the chosen duration")
 
     rate_cls, rate_r = "Valid", []
+    still = s.get("n_analysed", 0) < 10 and s.get("active_coverage", 0) < 0.05
     if hard or s.get("n_analysed", 0) < 10 or s.get("duration_s", 0) < 1:
         rate_cls = "Invalid"
-        rate_r = hard + ([] if s.get("n_analysed", 0) >= 10 else ["fewer than 10 records"]) \
+        rate_r = hard + ([] if s.get("n_analysed", 0) >= 10 else
+                         ["the mouse barely moved, so there is nothing to measure" if still else "fewer than 10 records"]) \
             + ([] if s.get("duration_s", 0) >= 1 else ["analysed window under 1 s"])
     else:
         lim = list(soft)
@@ -151,6 +165,9 @@ def assess_quality(s: dict) -> dict:
                        [f"only {n_iv} individually timestamped intervals (need {MIN_INTERVALS_FOR_PERCENTILES}+)"])
     else:
         lim = list(soft)
+        if s.get("active_coverage", 1.0) < 0.9:
+            lim.append(f"mouse still for {1 - s.get('active_coverage', 0):.0%} of the test "
+                       f"({s.get('pauses', 0)} pauses excluded)")
         if share < 0.95:
             lim.append(f"{1 - share:.0%} of records arrived in batches and are excluded")
         if n_iv < MIN_INTERVALS_FOR_VALID:

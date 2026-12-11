@@ -74,6 +74,7 @@ class MainWindow(QMainWindow):
         self.last_summary: Optional[dict] = None
         self.last_counters = CaptureCounters()
         self._tick = 0
+        self._wrong_device_warned = False
 
         self.setWindowTitle("MouseScope")
         self.setWindowIcon(app_icon())
@@ -239,8 +240,9 @@ class MainWindow(QMainWindow):
         self.csv_btn = QPushButton("Export CSV…")
         self.csv_btn.clicked.connect(self.export_csv)
         self.live_box = QCheckBox("Live charts")
-        self.live_box.setChecked(True)
-        self.live_box.setToolTip("Turn off to check whether drawing charts affects capture")
+        self.live_box.setChecked(False)
+        self.live_box.setToolTip("Draw the charts during the test. Off by default: redrawing can delay "
+                                 "MouseScope's own timestamps. Charts always draw when the test finishes.")
         tools.addWidget(self.copy_btn)
         tools.addWidget(self.csv_btn)
         tools.addStretch(1)
@@ -386,6 +388,7 @@ class MainWindow(QMainWindow):
                             warmup_s=0.0 if cpi else float(self.warm_box.currentData()),
                             backend=self.capture.backend_name, simulated=d.simulated, purpose=purpose)
         self.session = Session(cfg)
+        self._wrong_device_warned = False
         self.session.t_start_ns = perf()
         if QApplication.applicationState() != Qt.ApplicationActive:
             self.session.focus(self.session.t_start_ns, False)
@@ -418,6 +421,8 @@ class MainWindow(QMainWindow):
             self.capture.stop()
             self.session.add(self.capture.take())
             self.last_counters = self.capture.counters()
+            if state == "Interrupted" and self.session.notes:
+                self.last_counters.device_removed = True
         self.session.stop(t, state)
         self.timer.stop()
         for w in (self.device_box, self.rate_box, self.dur_box, self.warm_box):
@@ -453,8 +458,22 @@ class MainWindow(QMainWindow):
         self.last_counters = c
         now = perf()
         if c.device_removed:
+            self.session.notes.append("a Windows device-removal notification")
             self.stop_recording("Interrupted")
             return
+        if not self.session.config.simulated and self._tick % 20 == 0:     # backup check, once a second
+            present = dd.present_handles()
+            if present is not None and self.session.config.device.handle not in present:
+                self.session.notes.append("MouseScope's once-a-second device check")
+                self.stop_recording("Interrupted")
+                return
+        elapsed = (now - self.session.t_start_ns) / 1e9
+        if (not self._wrong_device_warned and elapsed > 3 and c.records_selected == 0
+                and c.records_other_device > 300):
+            self._wrong_device_warned = True
+            self.alert.setText("No input from the selected device, but another mouse is moving. You may have "
+                               "picked the wrong entry: stop, press Identify, move the mouse, and start again.")
+            self.alert.show()
         if self.capture.running is False and not self.session.config.simulated:
             self.alert.setText(f"Capture stopped unexpectedly: {c.last_error or 'unknown error'}")
             self.alert.show()
@@ -621,7 +640,9 @@ class MainWindow(QMainWindow):
                   f"fallback-path records: {c.message_path_records} · malformed blocks: {c.malformed_blocks}",
                   "  records per wake-up: " + (", ".join(f"{k}: {v:,}" for k, v in sorted(c.batch_sizes.items())[:12])
                                                or "n/a"),
-                  f"  device events: {len(c.device_events)}" + (f" · last error: {c.last_error}" if c.last_error else "")]
+                  f"  device notifications from Windows: {len(c.device_events)}"
+                  + (" · recent: " + ", ".join(f"{k} {h:#x}" for _, k, h in c.device_events[-6:]) if c.device_events else "")
+                  + (f" · last error: {c.last_error}" if c.last_error else "")]
         s = self.last_summary
         if s:
             lines += ["", "LAST SESSION: MOVEMENT, BUTTONS, WHEEL (raw)",

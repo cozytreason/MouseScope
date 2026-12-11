@@ -70,3 +70,18 @@ def test_quality_rules():
     assert q["rate"][0] == "Valid" and q["intervals"][0] == "Limited"
     q = s.assess_quality({**good, "n_intervals": 3})
     assert q["intervals"][0] == "Invalid"
+
+
+def test_pauses_excluded_from_timing_but_counted():
+    iv = np.array([1_000_000] * 100 + [2_866_000_000, 150_000_000], np.int64)
+    kept, pauses = s.split_pauses(iv, 1000.0)
+    assert len(kept) == 100 and pauses == 2
+    assert s.pause_threshold_ns(8000.0) == 400_000_000      # 50 x 8 ms at 125 Hz
+
+
+def test_still_mouse_message_and_low_coverage_limits_intervals():
+    q = s.assess_quality(dict(n_analysed=1, duration_s=10, active_coverage=0.01, n_intervals=0, individual_share=1))
+    assert "barely moved" in q["rate"][1][0]
+    q = s.assess_quality(dict(n_analysed=4000, duration_s=10, active_coverage=0.5, n_intervals=3900,
+                              individual_share=0.99, pauses=4))
+    assert q["intervals"][0] == "Limited" and "still" in q["intervals"][1][0]

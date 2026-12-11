@@ -40,6 +40,15 @@ no records from the second interface (MI_01 COL02), so movement arrives on MI_00
 | **T4** | 500 Hz | **499.6 Hz** | **2,000.2 µs** | 100% | 1 | Charts on, no clicks |
 | **T5** | 1,000 Hz | 594.0 Hz (blended) | 1,001.8 µs | 97.6% | 1,066 | Alt+Tab away after about 10 s: P95 8,000.7 µs, so about 125 Hz while in background. Confirms Windows 11 background throttling on this PC; app flagged Limited correctly |
 
+| T13c | 1,000 Hz | 984.2 Hz | 999.9 µs | 97.8% | 33 | 0.2.1 lighter charts ON: batching fixed, but about 33 redraw-related timestamp delays (charts now off by default in 0.2.2) |
+| T3 | 1,000 Hz | 1 record in 10 s | — | — | — | Stationary: correctly no records, rated Invalid, no false drop claims |
+| T2 | — | — | — | — | — | "L" test: +10,075 X then +6,080 Y = right then toward you. Signs and axes correct |
+| T6 | — | 0 (selected Viper) | — | — | — | Only the Naga moved: 10,316 records counted as other mice, none in the session |
+| **T7** | 1,000 Hz | **1,000.0 Hz** | 999.8 µs | 98.0% | 0 | **Viper on cable (1532:00DE)**: SD 82 µs, longest 1.9 ms (dongle run: SD 124 µs, longest 11 ms). One run each, so not yet conclusive |
+| **T8** | 1,000 Hz | **998.6 Hz** | 999.9 µs | 97.9% | 3 | **Naga on HyperSpeed receiver (1532:00B4)**: SD 103 µs |
+| **T9** | not stated | **114.3 Hz** | 8,702.9 µs | 98.9% | — | **Naga on Bluetooth LE (068E:00B5)**: SD 5,059 µs, P95 17.5 ms: slot-like delivery |
+| T10 | 1,000 Hz | 181.0 Hz (60 s) | 999.8 µs | 97.8% | 3 | **FAILED**: dongle unplugged at about 11 s, rate fell to 0, but session was not marked Interrupted. Fixed in 0.2.2 with a once-a-second device-list check; Windows' removal notification needs investigating |
+
 Findings: (1) capture is accurate in the foreground at 500 and 1,000 Hz; (2) live chart redraws caused about 6% of records
 to share timestamps (fixed in 0.2.1: charts redraw at 2 Hz, no antialiasing); (3) background throttle is about 125 Hz,
 as Microsoft described; (4) clicking while moving lowers the observed rate, so event-rate tests should be done without clicking.
